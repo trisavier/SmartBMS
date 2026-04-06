@@ -1,0 +1,22 @@
+# Build artifacts
+sim/build/
+sim/waves/
+sim/logs/
+
+# Firmware build
+firmware/*.o
+firmware/*.elf
+firmware/*.hex
+firmware/*.bin
+firmware/*.map
+
+# Editor
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
