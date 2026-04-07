@@ -6,15 +6,13 @@ Thư mục chứa các testbench để verify từng module và toàn bộ hệ 
 
 ```
 tb/
-├── tb_picorv32_top.v     # Top-level SoC testbench
-├── tb_bms_controller.v   # BMS controller unit test
-├── tb_adc_interface.v    # ADC interface unit test
-├── tb_cell_balancer.v    # Cell balancer unit test
-├── tb_protection_logic.v # Protection logic unit test
-├── tb_i2c_master.v       # I2C master unit test
-└── include/
-    ├── bms_tasks.vh      # Shared testbench tasks
-    └── test_params.vh    # Common test parameters
+├── tb_top.v              # Top-level SoC testbench
+├── tb_system.v           # System-level testbench
+├── tb_gls.v              # Gate-level simulation testbench
+├── tb_afe_bridge.v       # AFE bridge unit test
+├── tb_nfc_mailbox.v      # NFC mailbox unit test
+├── tb_security_engine.v  # Security engine unit test
+└── tb_mac_unit.v         # MAC unit test
 ```
 
 ## Quy ước
@@ -28,6 +26,9 @@ tb/
 ## Chạy testbench
 
 ```bash
-# Từ thư mục gốc project
-make sim TOP=tb_picorv32_top
+# Từ thư mục gốc project (chạy RTL top)
+make sim TOP=tb_top
+
+# Hoặc chạy unit test riêng biệt
+make sim TOP=tb_nfc_mailbox
 ```

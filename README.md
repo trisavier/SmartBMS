@@ -5,34 +5,39 @@ An ASIC design project for a Smart Battery Management System IC built around the
 ## Features
 
 - **PicoRV32** RV32IMC CPU core
-- Multi-cell battery voltage monitoring (ADC interface)
-- Cell balancing controller
-- Over-voltage / Under-voltage / Over-current protection
-- I2C master for external sensor communication
-- SPI slave for host MCU interface
-- GPIO controller
-- Memory-mapped peripheral bus
+- **AFE Bridge** for analog front-end communication (Battery monitoring & protection)
+- **NFC Mailbox** for internal state access and wireless configuration
+- **Security Engine** for cryptographic operations and secure communication
+- **Hardware MAC Unit** for accelerated multiply-accumulate operations
+- **I2C & SPI Master** for external sensor and peripheral communication
+- **APB Interconnect** (Memory-mapped peripheral bus)
+- Embedded **SRAM**
 
 ## Project Structure
 
 ```
-smart-bms-ic/
+SmartBMS/
 ├── rtl/              # RTL source (Verilog)
 ├── tb/               # Testbenches
-├── firmware/          # C firmware for PicoRV32
-├── sim/               # Simulation outputs (build, waves, logs)
-├── constraints/       # Timing & design constraints
-├── docs/              # Design documentation
-├── picorv32.v         # PicoRV32 CPU core (reference)
-├── Makefile           # Top-level build system
+├── firmware/         # C firmware for PicoRV32
+├── sim/              # Simulation outputs (build, waves, logs)
+├── syn/              # Synthesis scripts & outputs
+├── openlane/         # OpenLane physical design configuration
+├── constraints/      # Timing & design constraints
+├── docs/             # Design documentation
+├── picorv32.v        # PicoRV32 CPU core (reference)
+├── Makefile          # Top-level build system
 └── .gitignore
 ```
 
 ## Quick Start
 
 ```bash
-# Run simulation
-make sim TOP=tb_picorv32_top
+# Run top-level simulation
+make sim TOP=tb_top
+
+# Or run individual module simulations (e.g., NFC Mailbox, Security Engine)
+make sim TOP=tb_nfc_mailbox
 
 # Lint check
 make lint
