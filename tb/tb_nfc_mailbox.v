@@ -87,6 +87,7 @@ module tb_nfc_mailbox;
             paddr = addr; psel = 1; penable = 0; pwrite = 1; pwdata = data;
             @(posedge clk);
             penable = 1;
+            @(posedge clk); // Hold for sequential write to capture
             @(posedge clk);
             psel = 0; penable = 0; pwrite = 0;
         end
@@ -102,6 +103,7 @@ module tb_nfc_mailbox;
             penable = 1;
             @(posedge clk);
             read_val = prdata;
+            @(posedge clk);
             psel = 0; penable = 0;
         end
     endtask
@@ -230,20 +232,21 @@ module tb_nfc_mailbox;
         apb_write(12'h000, 32'h0000_0002); // CTRL.rx_ready=1
 
         // Stream 6 bytes in from NFC controller
-        @(posedge clk);
-        nfc_rx_data_in = 8'hF0; nfc_rx_valid = 1; @(posedge clk);
-        $display("  [NFC-RX] Byte 0: 0x%02X", nfc_rx_data_in);
-        nfc_rx_data_in = 8'hE1; @(posedge clk);
-        $display("  [NFC-RX] Byte 1: 0x%02X", nfc_rx_data_in);
-        nfc_rx_data_in = 8'hD2; @(posedge clk);
-        $display("  [NFC-RX] Byte 2: 0x%02X", nfc_rx_data_in);
-        nfc_rx_data_in = 8'hC3; @(posedge clk);
-        $display("  [NFC-RX] Byte 3: 0x%02X", nfc_rx_data_in);
-        nfc_rx_data_in = 8'hB4; @(posedge clk);
-        $display("  [NFC-RX] Byte 4: 0x%02X", nfc_rx_data_in);
-        nfc_rx_data_in = 8'hA5; @(posedge clk);
-        $display("  [NFC-RX] Byte 5: 0x%02X", nfc_rx_data_in);
-        nfc_rx_valid = 0; // Stop RX burst
+        // Drive data at negedge to avoid race with DUT posedge sampling
+        @(negedge clk);
+        nfc_rx_data_in = 8'hF0; nfc_rx_valid = 1;
+        @(posedge clk); $display("  [NFC-RX] Byte 0: 0xF0");
+        @(negedge clk); nfc_rx_data_in = 8'hE1;
+        @(posedge clk); $display("  [NFC-RX] Byte 1: 0xE1");
+        @(negedge clk); nfc_rx_data_in = 8'hD2;
+        @(posedge clk); $display("  [NFC-RX] Byte 2: 0xD2");
+        @(negedge clk); nfc_rx_data_in = 8'hC3;
+        @(posedge clk); $display("  [NFC-RX] Byte 3: 0xC3");
+        @(negedge clk); nfc_rx_data_in = 8'hB4;
+        @(posedge clk); $display("  [NFC-RX] Byte 4: 0xB4");
+        @(negedge clk); nfc_rx_data_in = 8'hA5;
+        @(posedge clk); $display("  [NFC-RX] Byte 5: 0xA5");
+        @(negedge clk); nfc_rx_valid = 0; // Stop RX burst
         @(posedge clk);
 
         // Wait a few cycles for RX FSM to reach COMPLETE

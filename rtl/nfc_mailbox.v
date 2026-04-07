@@ -267,19 +267,19 @@ module nfc_mailbox (
                 case (rx_state)
                     RX_IDLE: begin
                     if (nfc_rx_valid && rx_ready_r) begin
-                        // First byte arriving — capture it immediately
+                        // First byte arriving — transition to receiving
+                        // byte0 is captured by the dedicated mem block below
                         rx_new_data_r <= 1'b0;
                         rx_byte_cnt   <= 8'd1;
                         rx_word_idx   <= 6'd0;
-                        rx_byte_sel   <= 2'd1; // Next byte lane (byte 0 written now)
-                        rx_byte_sel   <= 2'd1; // Next byte lane (byte 0 written now)
+                        rx_byte_sel   <= 2'd1; // byte0 already written, next is byte1
                         rx_state      <= RX_RECEIVING;
                     end
                 end
 
                 RX_RECEIVING: begin
                     if (nfc_rx_valid) begin
-                        // Write byte into mailbox handled by dedicated mem block
+                        // Byte count tracked here; mem write handled below
                         rx_byte_cnt <= rx_byte_cnt + 1'b1;
 
                         if (rx_byte_sel == 2'd3) begin
@@ -321,6 +321,7 @@ module nfc_mailbox (
         if (psel && penable && pwrite && is_mbox) begin
             mailbox_mem[mbox_idx] <= pwdata;
         end else if (rx_state == RX_IDLE && nfc_rx_valid && rx_ready_r) begin
+            // Capture the very first byte at byte_sel=0
             mailbox_mem[0][7:0] <= nfc_rx_data_in;
         end else if (rx_state == RX_RECEIVING && nfc_rx_valid) begin
             case (rx_byte_sel)

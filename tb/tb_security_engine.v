@@ -30,9 +30,14 @@ module tb_security_engine;
     wire        pready;
     wire        pslverr;
 
-    // I2C Ports 
-    wire scl;
-    wire sda;
+    // I2C Ports (split signals from DUT)
+    wire scl_o, scl_oe, sda_o, sda_oe;
+
+    // Virtual I2C bus with pull-ups
+    wire scl, sda;
+    // Open-drain: drive low when oe=1 and o=0, else tri-state (pulled up)
+    assign scl = (scl_oe && !scl_o) ? 1'b0 : 1'bz;
+    assign sda = (sda_oe && !sda_o) ? 1'b0 : 1'bz;
 
     // Pull-up resistors for I2C
     pullup(scl);
@@ -50,8 +55,12 @@ module tb_security_engine;
         .prdata  (prdata),
         .pready  (pready),
         .pslverr (pslverr),
-        .scl     (scl),
-        .sda     (sda)
+        .scl_o   (scl_o),
+        .scl_oe  (scl_oe),
+        .scl_i   (scl),
+        .sda_o   (sda_o),
+        .sda_oe  (sda_oe),
+        .sda_i   (sda)
     );
 
     // Clock gen 50MHz
