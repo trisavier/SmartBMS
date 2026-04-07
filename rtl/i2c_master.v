@@ -8,7 +8,7 @@
 // - Clock divider generates 4x I2C frequency ticks
 // - Supports clock stretching conceptually by waiting for SCL (not implemented here 
 //   for simplicity, but easy to add)
-// - Open-drain simulation via tri-state buffers for SCL and SDA
+// - Open-drain logic separated into _o, _oe, _i for Top-level pad ring compatibility
 //
 // State machine details:
 //   IDLE, START, STOP, WRITE, READ.
@@ -22,14 +22,24 @@
 `default_nettype none
 
 module i2c_master #(
-    parameter CLK_DIV = 125 // 50MHz / (4 * 100kHz)
+    // FIX 2: Add simulation clock divider guard
+`ifdef SIMULATION
+    parameter CLK_DIV = 2 // Fast simulation divider
+`else
+    parameter CLK_DIV = 125 // Regular synthesis default: 50MHz / (4 * 100kHz)
+`endif
 ) (
     input  wire       clk,
     input  wire       rst_n,
 
-    // I2C Pins (tri-state)
-    inout  wire       scl,
-    inout  wire       sda,
+    // FIX 1: I2C Pins split into separate _o, _oe, _i ports for top-level IO pad mapping
+    output wire       scl_o,
+    output wire       scl_oe,
+    input  wire       scl_i,
+    
+    output wire       sda_o,
+    output wire       sda_oe,
+    input  wire       sda_i,
 
     // Commands
     input  wire       start_cmd,
@@ -49,17 +59,22 @@ module i2c_master #(
     //====================================================================
     // Tri-State I/O Driving
     //====================================================================
-    // Emulate open-drain: drive 0 to pull low, drive Z to let pull-up make it High
+    // Emulate open-drain behavior by controlling Output Enables (_oe)
+    // SCL_OE/SDA_OE=1 -> driving LOW or DATA. OE=0 -> High-Z (pulled up externally)
     reg scl_en;
     reg scl_out;
     reg sda_en;
     reg sda_out;
 
-    assign scl = (scl_en && scl_out == 1'b0) ? 1'b0 : 1'bz;
-    assign sda = (sda_en && sda_out == 1'b0) ? 1'b0 : 1'bz;
+    // FIX 1: Map internal driving registers to the new output ports
+    assign scl_o  = scl_out;
+    assign scl_oe = scl_en;
+    assign sda_o  = sda_out;
+    assign sda_oe = sda_en;
 
-    wire scl_in = (scl === 1'b0) ? 1'b0 : 1'b1;
-    wire sda_in = (sda === 1'b0) ? 1'b0 : 1'b1;
+    // FIX 1: Read internal states from the split input ports
+    wire scl_in = scl_i;
+    wire sda_in = sda_i;
 
     //====================================================================
     // Internal States

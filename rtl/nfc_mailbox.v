@@ -140,9 +140,6 @@ module nfc_mailbox (
                 if (is_len) begin
                     tx_len_r <= pwdata[7:0];
                 end
-                if (is_mbox) begin
-                    mailbox_mem[mbox_idx] <= pwdata;
-                end
             end
         end
     end
@@ -275,21 +272,14 @@ module nfc_mailbox (
                         rx_byte_cnt   <= 8'd1;
                         rx_word_idx   <= 6'd0;
                         rx_byte_sel   <= 2'd1; // Next byte lane (byte 0 written now)
-                        // Write first byte into mailbox[0][7:0]
-                        mailbox_mem[0][7:0] <= nfc_rx_data_in;
+                        rx_byte_sel   <= 2'd1; // Next byte lane (byte 0 written now)
                         rx_state      <= RX_RECEIVING;
                     end
                 end
 
                 RX_RECEIVING: begin
                     if (nfc_rx_valid) begin
-                        // Write byte into mailbox at current position
-                        case (rx_byte_sel)
-                            2'd0: mailbox_mem[rx_word_idx][ 7: 0] <= nfc_rx_data_in;
-                            2'd1: mailbox_mem[rx_word_idx][15: 8] <= nfc_rx_data_in;
-                            2'd2: mailbox_mem[rx_word_idx][23:16] <= nfc_rx_data_in;
-                            2'd3: mailbox_mem[rx_word_idx][31:24] <= nfc_rx_data_in;
-                        endcase
+                        // Write byte into mailbox handled by dedicated mem block
                         rx_byte_cnt <= rx_byte_cnt + 1'b1;
 
                         if (rx_byte_sel == 2'd3) begin
@@ -322,6 +312,24 @@ module nfc_mailbox (
     initial begin
         for (i = 0; i < 60; i = i + 1)
             mailbox_mem[i] = 32'h0;
+    end
+
+    //====================================================================
+    // Dedicated Memory Block to avoid multiple drivers
+    //====================================================================
+    always @(posedge clk) begin
+        if (psel && penable && pwrite && is_mbox) begin
+            mailbox_mem[mbox_idx] <= pwdata;
+        end else if (rx_state == RX_IDLE && nfc_rx_valid && rx_ready_r) begin
+            mailbox_mem[0][7:0] <= nfc_rx_data_in;
+        end else if (rx_state == RX_RECEIVING && nfc_rx_valid) begin
+            case (rx_byte_sel)
+                2'd0: mailbox_mem[rx_word_idx][ 7: 0] <= nfc_rx_data_in;
+                2'd1: mailbox_mem[rx_word_idx][15: 8] <= nfc_rx_data_in;
+                2'd2: mailbox_mem[rx_word_idx][23:16] <= nfc_rx_data_in;
+                2'd3: mailbox_mem[rx_word_idx][31:24] <= nfc_rx_data_in;
+            endcase
+        end
     end
 
 endmodule

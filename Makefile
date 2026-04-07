@@ -117,6 +117,37 @@ system_sim: dirs fw
 	@echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 	$(VVP) $(BUILD_DIR)/tb_system.vvp | tee $(LOG_DIR)/tb_system.log
 
+## ─── Gate-Level Synthesis & Simulation ───────────────────────────────────
+synth: dirs
+	@echo ""
+	@echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+	@echo "  [SYNTH] Running Yosys Generic Synthesis..."
+	@echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+	yosys syn/synth.ys
+
+gls: dirs fw synth
+	@echo ""
+	@echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+	@echo "  [GLS] Converting firmware hex..."
+	@echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+	python3 $(FW_DIR)/hex_to_mem.py $(FW_DIR)/bms_fw.hex $(FW_DIR)/firmware.hex
+	cp $(FW_DIR)/firmware.hex firmware.hex
+	@echo ""
+	@echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+	@echo "  [GLS] Compiling Gate-Level Testbench..."
+	@echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+	$(IVERILOG) $(IVFLAGS) -o $(BUILD_DIR)/tb_gls.vvp \
+		$(TB_DIR)/tb_gls.v \
+		$(BUILD_DIR)/top_netlist.v \
+		$(RTL_DIR)/sram.v \
+		/usr/share/yosys/simlib.v
+	@echo ""
+	@echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+	@echo "  [GLS] Running Gate-Level Simulation (Zero-Delay)..."
+	@echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+	$(VVP) $(BUILD_DIR)/tb_gls.vvp | tee $(LOG_DIR)/tb_gls.log
+
+
 ## ─── Help ──────────────────────────────────────────────────────────────────
 ## Display available targets
 help:

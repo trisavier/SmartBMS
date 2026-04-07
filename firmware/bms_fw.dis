@@ -1,0 +1,1140 @@
+
+firmware/bms_fw.elf:     file format elf32-littleriscv
+
+
+Disassembly of section .text:
+
+00000000 <_start>:
+    #
+    # SRAM is 256KB: 0x0000_0000 .. 0x0003_FFFF
+    # Stack grows downward from the top of SRAM.
+    # We reserve the top 4KB (0x3F000..0x3FFFF) for stack.
+    #------------------------------------------------------------------
+    lui   sp, %hi(0x00010000)       # sp = 0x0001_0000 (top of 64KB SRAM)
+   0:	00010137          	lui	sp,0x10
+    addi  sp, sp, %lo(0x00010000)
+   4:	00010113          	mv	sp,sp
+    # The global pointer is used for linker relaxation to access
+    # small data sections (.sdata/.sbss) with shorter instructions.
+    #------------------------------------------------------------------
+    .option push
+    .option norelax
+    la    gp, __global_pointer$
+   8:	00001197          	auipc	gp,0x1
+   c:	19418193          	addi	gp,gp,404 # 119c <__global_pointer$>
+    #
+    # .bss contains uninitialized global/static variables.
+    # The C standard requires them to be zeroed before main().
+    # __bss_start and __bss_end are defined in the linker script.
+    #------------------------------------------------------------------
+    la    t0, __bss_start           # t0 = start of .bss
+  10:	00001297          	auipc	t0,0x1
+  14:	98c28293          	addi	t0,t0,-1652 # 99c <__bss_end>
+    la    t1, __bss_end             # t1 = end of .bss
+  18:	00001317          	auipc	t1,0x1
+  1c:	98430313          	addi	t1,t1,-1660 # 99c <__bss_end>
+    bgeu  t0, t1, .bss_done        # Skip if .bss is empty
+  20:	0062f863          	bgeu	t0,t1,30 <.bss_done>
+
+00000024 <.bss_loop>:
+
+.bss_loop:
+    sw    zero, 0(t0)               # Store zero at current address
+  24:	0002a023          	sw	zero,0(t0)
+    addi  t0, t0, 4                 # Advance 4 bytes (1 word)
+  28:	00428293          	addi	t0,t0,4
+    bltu  t0, t1, .bss_loop         # Loop until t0 >= t1
+  2c:	fe62ece3          	bltu	t0,t1,24 <.bss_loop>
+
+00000030 <.bss_done>:
+    #
+    # In a pure-SRAM design (code loaded directly by JTAG/testbench),
+    # .data is already at its VMA, so no copy is needed.
+    # We include the logic anyway for completeness (e.g., XIP from flash).
+    #------------------------------------------------------------------
+    la    t0, __data_start          # VMA (destination in SRAM)
+  30:	00001297          	auipc	t0,0x1
+  34:	96c28293          	addi	t0,t0,-1684 # 99c <__bss_end>
+    la    t1, __data_end
+  38:	00001317          	auipc	t1,0x1
+  3c:	96430313          	addi	t1,t1,-1692 # 99c <__bss_end>
+    la    t2, __data_load           # LMA (source, e.g., in flash)
+  40:	00001397          	auipc	t2,0x1
+  44:	95c38393          	addi	t2,t2,-1700 # 99c <__bss_end>
+    bgeu  t0, t1, .data_done       # Skip if .data is empty
+  48:	0062fe63          	bgeu	t0,t1,64 <.data_done>
+    beq   t0, t2, .data_done       # Skip if LMA == VMA (already in place)
+  4c:	00728c63          	beq	t0,t2,64 <.data_done>
+
+00000050 <.data_loop>:
+
+.data_loop:
+    lw    t3, 0(t2)                 # Load word from source (LMA)
+  50:	0003ae03          	lw	t3,0(t2)
+    sw    t3, 0(t0)                 # Store to destination (VMA)
+  54:	01c2a023          	sw	t3,0(t0)
+    addi  t0, t0, 4
+  58:	00428293          	addi	t0,t0,4
+    addi  t2, t2, 4
+  5c:	00438393          	addi	t2,t2,4
+    bltu  t0, t1, .data_loop
+  60:	fe62e8e3          	bltu	t0,t1,50 <.data_loop>
+
+00000064 <.data_done>:
+    # Step 5: Call main().
+    #
+    # If main() returns, we fall into an infinite loop (halt).
+    # PicoRV32 has no WFI instruction — tight loop is the only option.
+    #------------------------------------------------------------------
+    jal   ra, main
+  64:	008000ef          	jal	6c <main>
+
+00000068 <.halt>:
+
+    #------------------------------------------------------------------
+    # Halt: infinite loop if main() ever returns.
+    #------------------------------------------------------------------
+.halt:
+    j     .halt
+  68:	0000006f          	j	68 <.halt>
+
+0000006c <main>:
+
+/*==========================================================================
+ * main — BMS firmware entry point
+ *========================================================================*/
+int main(void)
+{
+  6c:	ea010113          	addi	sp,sp,-352 # fea0 <_end+0xe500>
+  70:	14112e23          	sw	ra,348(sp)
+  74:	14812c23          	sw	s0,344(sp)
+  78:	14912a23          	sw	s1,340(sp)
+  7c:	15212823          	sw	s2,336(sp)
+  80:	15312623          	sw	s3,332(sp)
+  84:	15412423          	sw	s4,328(sp)
+  88:	15512223          	sw	s5,324(sp)
+    {
+        int handshake_ok = 0;
+        int poll_cnt;
+
+        /* Signal that we are ready to receive NFC data */
+        REG_WRITE(NFC_CTRL, NFC_CTRL_RX_READY);
+  8c:	400037b7          	lui	a5,0x40003
+  90:	00200713          	li	a4,2
+  94:	00e7a023          	sw	a4,0(a5) # 40003000 <_end+0x40001660>
+ * but it guarantees that the compiler does not reorder stores/loads
+ * across the barrier.
+ *------------------------------------------------------------------------*/
+static inline void memory_barrier(void)
+{
+    __asm__ volatile("fence" ::: "memory");
+  98:	0ff0000f          	fence
+  9c:	000f4437          	lui	s0,0xf4
+  a0:	24040413          	addi	s0,s0,576 # f4240 <_end+0xf28a0>
+        memory_barrier();
+
+        for (poll_cnt = 0; poll_cnt < 1000000; poll_cnt++) {
+            uint32_t status = REG_READ(NFC_STATUS);
+  a4:	400034b7          	lui	s1,0x40003
+  a8:	00448493          	addi	s1,s1,4 # 40003004 <_end+0x40001664>
+            if (status & NFC_STATUS_RX_NEW) {
+                /* Data arrived — read mailbox */
+                ret = nfc_recv(nfc_buf, &nfc_len);
+                if (ret != 0 || nfc_len < 20) {
+                    /* Bad packet, re-arm and keep polling */
+                    REG_WRITE(NFC_CTRL, NFC_CTRL_RX_READY);
+  ac:	400039b7          	lui	s3,0x40003
+  b0:	00200913          	li	s2,2
+                if (ret != 0 || nfc_len < 20) {
+  b4:	01300a13          	li	s4,19
+                uint32_t magic = (uint32_t)nfc_buf[0]
+                               | ((uint32_t)nfc_buf[1] << 8)
+                               | ((uint32_t)nfc_buf[2] << 16)
+                               | ((uint32_t)nfc_buf[3] << 24);
+
+                if (magic == MAGIC_HANDSHAKE) {
+  b8:	beef1ab7          	lui	s5,0xbeef1
+  bc:	234a8a93          	addi	s5,s5,564 # beef1234 <_end+0xbeeef894>
+  c0:	0140006f          	j	d4 <main+0x68>
+                    REG_WRITE(NFC_CTRL, NFC_CTRL_RX_READY);
+  c4:	0129a023          	sw	s2,0(s3) # 40003000 <_end+0x40001660>
+  c8:	0ff0000f          	fence
+        for (poll_cnt = 0; poll_cnt < 1000000; poll_cnt++) {
+  cc:	fff40413          	addi	s0,s0,-1
+  d0:	20040863          	beqz	s0,2e0 <main+0x274>
+            uint32_t status = REG_READ(NFC_STATUS);
+  d4:	0004a783          	lw	a5,0(s1)
+            if (status & NFC_STATUS_RX_NEW) {
+  d8:	0027f793          	andi	a5,a5,2
+  dc:	fe0788e3          	beqz	a5,cc <main+0x60>
+                ret = nfc_recv(nfc_buf, &nfc_len);
+  e0:	04f10593          	addi	a1,sp,79
+  e4:	05010513          	addi	a0,sp,80
+  e8:	5fc000ef          	jal	6e4 <nfc_recv>
+                if (ret != 0 || nfc_len < 20) {
+  ec:	fc051ce3          	bnez	a0,c4 <main+0x58>
+  f0:	04f14783          	lbu	a5,79(sp)
+  f4:	fcfa78e3          	bgeu	s4,a5,c4 <main+0x58>
+                               | ((uint32_t)nfc_buf[1] << 8)
+  f8:	05114783          	lbu	a5,81(sp)
+  fc:	00879793          	slli	a5,a5,0x8
+                               | ((uint32_t)nfc_buf[2] << 16)
+ 100:	05214703          	lbu	a4,82(sp)
+ 104:	01071713          	slli	a4,a4,0x10
+ 108:	00e7e7b3          	or	a5,a5,a4
+                uint32_t magic = (uint32_t)nfc_buf[0]
+ 10c:	05014703          	lbu	a4,80(sp)
+                               | ((uint32_t)nfc_buf[2] << 16)
+ 110:	00e7e7b3          	or	a5,a5,a4
+                               | ((uint32_t)nfc_buf[3] << 24);
+ 114:	05314703          	lbu	a4,83(sp)
+ 118:	01871713          	slli	a4,a4,0x18
+                uint32_t magic = (uint32_t)nfc_buf[0]
+ 11c:	00e7e7b3          	or	a5,a5,a4
+                if (magic == MAGIC_HANDSHAKE) {
+ 120:	1d578a63          	beq	a5,s5,2f4 <main+0x288>
+                    handshake_ok = 1;
+                    break;
+                }
+
+                /* Wrong magic — re-arm RX and keep polling */
+                REG_WRITE(NFC_CTRL, NFC_CTRL_RX_READY);
+ 124:	0129a023          	sw	s2,0(s3)
+ 128:	0ff0000f          	fence
+}
+ 12c:	fa1ff06f          	j	cc <main+0x60>
+            nfc_send(nfc_buf, 1);
+            halt(ERR_AUTH_ENCRYPT);
+        }
+
+        /* Send 16-byte encrypted response back to charger */
+        ret = nfc_send(response, 16);
+ 130:	01000593          	li	a1,16
+ 134:	02c10513          	addi	a0,sp,44
+ 138:	4c0000ef          	jal	5f8 <nfc_send>
+        if (ret != 0)
+ 13c:	00050c63          	beqz	a0,154 <main+0xe8>
+    REG_WRITE(0x00002000, (uint32_t)error_code);
+ 140:	000027b7          	lui	a5,0x2
+ 144:	0e500713          	li	a4,229
+ 148:	00e7a023          	sw	a4,0(a5) # 2000 <_end+0x660>
+    __asm__ volatile("fence" ::: "memory");
+ 14c:	0ff0000f          	fence
+    while (1) {
+ 150:	0000006f          	j	150 <main+0xe4>
+            halt(ERR_NFC_SEND);
+
+        /* Wait for ACK from charger */
+        REG_WRITE(NFC_CTRL, NFC_CTRL_RX_READY);
+ 154:	400037b7          	lui	a5,0x40003
+ 158:	00200713          	li	a4,2
+ 15c:	00e7a023          	sw	a4,0(a5) # 40003000 <_end+0x40001660>
+ 160:	0ff0000f          	fence
+        memory_barrier();
+
+        ret = nfc_recv(nfc_buf, &nfc_len);
+ 164:	04f10593          	addi	a1,sp,79
+ 168:	05010513          	addi	a0,sp,80
+ 16c:	578000ef          	jal	6e4 <nfc_recv>
+        if (ret != 0)
+ 170:	02051e63          	bnez	a0,1ac <main+0x140>
+            halt(ERR_NFC_RECV);
+
+        /* Check ACK byte */
+        if (nfc_buf[0] != AUTH_ACK_OK)
+ 174:	05014703          	lbu	a4,80(sp)
+ 178:	00100793          	li	a5,1
+ 17c:	00300413          	li	s0,3
+ 180:	04f71063          	bne	a4,a5,1c0 <main+0x154>
+     * We retry up to 3 times on failure before giving up.
+     *====================================================================*/
+    {
+        int ok = 0;
+        for (retry = 0; retry < 3; retry++) {
+            ret = afe_sample(&sensor);
+ 184:	01410513          	addi	a0,sp,20
+ 188:	1c4000ef          	jal	34c <afe_sample>
+            if (ret == 0) {
+ 18c:	04050e63          	beqz	a0,1e8 <main+0x17c>
+        for (retry = 0; retry < 3; retry++) {
+ 190:	fff40413          	addi	s0,s0,-1
+ 194:	fe0418e3          	bnez	s0,184 <main+0x118>
+    REG_WRITE(0x00002000, (uint32_t)error_code);
+ 198:	000027b7          	lui	a5,0x2
+ 19c:	0e700713          	li	a4,231
+ 1a0:	00e7a023          	sw	a4,0(a5) # 2000 <_end+0x660>
+ 1a4:	0ff0000f          	fence
+    while (1) {
+ 1a8:	0000006f          	j	1a8 <main+0x13c>
+    REG_WRITE(0x00002000, (uint32_t)error_code);
+ 1ac:	000027b7          	lui	a5,0x2
+ 1b0:	0e600713          	li	a4,230
+ 1b4:	00e7a023          	sw	a4,0(a5) # 2000 <_end+0x660>
+ 1b8:	0ff0000f          	fence
+    while (1) {
+ 1bc:	0000006f          	j	1bc <main+0x150>
+    REG_WRITE(0x00002000, (uint32_t)error_code);
+ 1c0:	000027b7          	lui	a5,0x2
+ 1c4:	0e400713          	li	a4,228
+ 1c8:	00e7a023          	sw	a4,0(a5) # 2000 <_end+0x660>
+ 1cc:	0ff0000f          	fence
+    while (1) {
+ 1d0:	0000006f          	j	1d0 <main+0x164>
+    REG_WRITE(0x00002000, (uint32_t)error_code);
+ 1d4:	000027b7          	lui	a5,0x2
+ 1d8:	0e500713          	li	a4,229
+ 1dc:	00e7a023          	sw	a4,0(a5) # 2000 <_end+0x660>
+ 1e0:	0ff0000f          	fence
+    while (1) {
+ 1e4:	0000006f          	j	1e4 <main+0x178>
+    uint8_t soc_pct;
+    {
+        int16_t values[3];
+        int32_t soh_raw;
+
+        values[0] = (int16_t)sensor.voltage;
+ 1e8:	01415783          	lhu	a5,20(sp)
+ 1ec:	00f11623          	sh	a5,12(sp)
+        values[1] = (int16_t)sensor.current;
+ 1f0:	01615783          	lhu	a5,22(sp)
+ 1f4:	00f11723          	sh	a5,14(sp)
+        values[2] = (int16_t)sensor.temp;
+ 1f8:	01815783          	lhu	a5,24(sp)
+ 1fc:	00f11823          	sh	a5,16(sp)
+
+        soh_raw = mac_dot_product(soh_weights, values, 3);
+ 200:	00300613          	li	a2,3
+ 204:	00c10593          	addi	a1,sp,12
+ 208:	00001537          	lui	a0,0x1
+ 20c:	99450513          	addi	a0,a0,-1644 # 994 <soh_weights>
+ 210:	63c000ef          	jal	84c <mac_dot_product>
+ 214:	00050413          	mv	s0,a0
+         * Multiply by 100 first, then divide by MAX to preserve precision.
+         * MAX_SOH_RAW is ~1.7M, so soh_raw*100 fits in 32-bit if soh_raw < 21M. */
+        soh_pct = (uint8_t)((soh_raw * 100) / MAX_SOH_RAW);
+        if (soh_pct > 100) soh_pct = 100;
+
+        soc_pct = compute_soc(sensor.voltage);
+ 218:	01415503          	lhu	a0,20(sp)
+ 21c:	6b4000ef          	jal	8d0 <compute_soc>
+ 220:	00050713          	mv	a4,a0
+        if (soh_raw < 0) soh_raw = 0;
+ 224:	00040793          	mv	a5,s0
+ 228:	0a044863          	bltz	s0,2d8 <main+0x26c>
+        soh_pct = (uint8_t)((soh_raw * 100) / MAX_SOH_RAW);
+ 22c:	000046b7          	lui	a3,0x4
+ 230:	48068693          	addi	a3,a3,1152 # 4480 <_end+0x2ae0>
+ 234:	02d7c7b3          	div	a5,a5,a3
+        if (soh_pct > 100) soh_pct = 100;
+ 238:	0ff7f793          	zext.b	a5,a5
+ 23c:	00078693          	mv	a3,a5
+ 240:	0ff7f793          	zext.b	a5,a5
+ 244:	06400613          	li	a2,100
+ 248:	00f67463          	bgeu	a2,a5,250 <main+0x1e4>
+ 24c:	06400693          	li	a3,100
+     *   [8:15] Reserved (zero-filled)
+     *====================================================================*/
+    {
+        int i;
+
+        report[0] = soh_pct;
+ 250:	00d10e23          	sb	a3,28(sp)
+        report[1] = soc_pct;
+ 254:	00e10ea3          	sb	a4,29(sp)
+        pack_u16_le(&report[2], sensor.voltage);
+ 258:	01415783          	lhu	a5,20(sp)
+    buf[0] = (uint8_t)(val & 0xFF);
+ 25c:	00f10f23          	sb	a5,30(sp)
+    buf[1] = (uint8_t)(val >> 8);
+ 260:	0087d793          	srli	a5,a5,0x8
+ 264:	00f10fa3          	sb	a5,31(sp)
+        pack_u16_le(&report[4], sensor.current);
+ 268:	01615783          	lhu	a5,22(sp)
+    buf[0] = (uint8_t)(val & 0xFF);
+ 26c:	02f10023          	sb	a5,32(sp)
+    buf[1] = (uint8_t)(val >> 8);
+ 270:	0087d793          	srli	a5,a5,0x8
+ 274:	02f100a3          	sb	a5,33(sp)
+        pack_u16_le(&report[6], sensor.temp);
+ 278:	01815783          	lhu	a5,24(sp)
+    buf[0] = (uint8_t)(val & 0xFF);
+ 27c:	02f10123          	sb	a5,34(sp)
+    buf[1] = (uint8_t)(val >> 8);
+ 280:	0087d793          	srli	a5,a5,0x8
+ 284:	02f101a3          	sb	a5,35(sp)
+
+        /* Zero reserved bytes */
+        for (i = 8; i < 16; i++)
+            report[i] = 0x00;
+ 288:	02010223          	sb	zero,36(sp)
+ 28c:	020102a3          	sb	zero,37(sp)
+ 290:	02010323          	sb	zero,38(sp)
+ 294:	020103a3          	sb	zero,39(sp)
+ 298:	02010423          	sb	zero,40(sp)
+ 29c:	020104a3          	sb	zero,41(sp)
+ 2a0:	02010523          	sb	zero,42(sp)
+ 2a4:	020105a3          	sb	zero,43(sp)
+
+        ret = nfc_send(report, 16);
+ 2a8:	01000593          	li	a1,16
+ 2ac:	01c10513          	addi	a0,sp,28
+ 2b0:	348000ef          	jal	5f8 <nfc_send>
+        if (ret != 0)
+ 2b4:	f20510e3          	bnez	a0,1d4 <main+0x168>
+     *
+     * In a real product this would be replaced by a low-power mode
+     * controlled by an external PMU.
+     *====================================================================*/
+    while (1) {
+        REG_WRITE(NFC_CTRL, NFC_CTRL_RX_READY);
+ 2b8:	400036b7          	lui	a3,0x40003
+ 2bc:	00200713          	li	a4,2
+        memory_barrier();
+
+        /* Poll NFC for new commands from charger */
+        if (REG_READ(NFC_STATUS) & NFC_STATUS_RX_NEW) {
+ 2c0:	400037b7          	lui	a5,0x40003
+ 2c4:	00478793          	addi	a5,a5,4 # 40003004 <_end+0x40001664>
+        REG_WRITE(NFC_CTRL, NFC_CTRL_RX_READY);
+ 2c8:	00e6a023          	sw	a4,0(a3) # 40003000 <_end+0x40001660>
+ 2cc:	0ff0000f          	fence
+        if (REG_READ(NFC_STATUS) & NFC_STATUS_RX_NEW) {
+ 2d0:	0007a603          	lw	a2,0(a5)
+    while (1) {
+ 2d4:	ff5ff06f          	j	2c8 <main+0x25c>
+        if (soh_raw < 0) soh_raw = 0;
+ 2d8:	00000793          	li	a5,0
+ 2dc:	f51ff06f          	j	22c <main+0x1c0>
+    REG_WRITE(0x00002000, (uint32_t)error_code);
+ 2e0:	000027b7          	lui	a5,0x2
+ 2e4:	0e100713          	li	a4,225
+ 2e8:	00e7a023          	sw	a4,0(a5) # 2000 <_end+0x660>
+ 2ec:	0ff0000f          	fence
+    while (1) {
+ 2f0:	0000006f          	j	2f0 <main+0x284>
+        if (!handshake_ok)
+ 2f4:	05410713          	addi	a4,sp,84
+ 2f8:	03c10793          	addi	a5,sp,60
+ 2fc:	04c10613          	addi	a2,sp,76
+            challenge[i] = nfc_buf[4 + i];
+ 300:	00074683          	lbu	a3,0(a4)
+ 304:	00d78023          	sb	a3,0(a5)
+        for (i = 0; i < 16; i++)
+ 308:	00170713          	addi	a4,a4,1
+ 30c:	00178793          	addi	a5,a5,1
+ 310:	fef618e3          	bne	a2,a5,300 <main+0x294>
+        ret = sec_encrypt(challenge, response);
+ 314:	02c10593          	addi	a1,sp,44
+ 318:	03c10513          	addi	a0,sp,60
+ 31c:	2a4000ef          	jal	5c0 <sec_encrypt>
+        if (ret != 0) {
+ 320:	e00508e3          	beqz	a0,130 <main+0xc4>
+            nfc_buf[0] = ERR_AUTH_ENCRYPT;
+ 324:	fe300793          	li	a5,-29
+ 328:	04f10823          	sb	a5,80(sp)
+            nfc_send(nfc_buf, 1);
+ 32c:	00100593          	li	a1,1
+ 330:	05010513          	addi	a0,sp,80
+ 334:	2c4000ef          	jal	5f8 <nfc_send>
+    REG_WRITE(0x00002000, (uint32_t)error_code);
+ 338:	000027b7          	lui	a5,0x2
+ 33c:	0e300713          	li	a4,227
+ 340:	00e7a023          	sw	a4,0(a5) # 2000 <_end+0x660>
+ 344:	0ff0000f          	fence
+    while (1) {
+ 348:	0000006f          	j	348 <main+0x2dc>
+
+0000034c <afe_sample>:
+
+    /* ------------------------------------------------------------------
+     * 1. Trigger the sampling FSM by writing start_sample = 1.
+     *    The hardware auto-clears this bit once the FSM starts.
+     * ----------------------------------------------------------------*/
+    REG_WRITE(AFE_CTRL, AFE_CTRL_START);
+ 34c:	400017b7          	lui	a5,0x40001
+ 350:	00100713          	li	a4,1
+ 354:	00e7a023          	sw	a4,0(a5) # 40001000 <_end+0x3ffff660>
+ 358:	0ff0000f          	fence
+    /* ------------------------------------------------------------------
+     * 2. Wait for the module to finish (busy flag goes low).
+     *    The FSM sequences 3 SPI transactions: V → I → T.
+     * ----------------------------------------------------------------*/
+    timeout = POLL_TIMEOUT;
+    while (REG_READ(AFE_CTRL) & AFE_CTRL_BUSY) {
+ 35c:	00002737          	lui	a4,0x2
+ 360:	71070713          	addi	a4,a4,1808 # 2710 <_end+0xd70>
+ 364:	400016b7          	lui	a3,0x40001
+ 368:	0006a783          	lw	a5,0(a3) # 40001000 <_end+0x3ffff660>
+ 36c:	0027f793          	andi	a5,a5,2
+ 370:	00078a63          	beqz	a5,384 <afe_sample+0x38>
+        if (--timeout == 0)
+ 374:	fff70713          	addi	a4,a4,-1
+ 378:	fe0718e3          	bnez	a4,368 <afe_sample+0x1c>
+            return -1;   /* Timed out waiting for busy to clear */
+ 37c:	fff00513          	li	a0,-1
+ 380:	00008067          	ret
+
+    /* ------------------------------------------------------------------
+     * 3. Check that all three readings are valid.
+     *    data_valid is set by hardware after the last SPI transaction.
+     * ----------------------------------------------------------------*/
+    if (!(REG_READ(AFE_STATUS) & AFE_STATUS_VALID))
+ 384:	400017b7          	lui	a5,0x40001
+ 388:	01078793          	addi	a5,a5,16 # 40001010 <_end+0x3ffff670>
+ 38c:	0007a783          	lw	a5,0(a5)
+ 390:	0017f793          	andi	a5,a5,1
+ 394:	04078863          	beqz	a5,3e4 <afe_sample+0x98>
+        return -1;  /* Data not valid — possible SPI error */
+
+    /* Check for SPI error flag */
+    if (REG_READ(AFE_STATUS) & AFE_STATUS_ERR)
+ 398:	400017b7          	lui	a5,0x40001
+ 39c:	01078793          	addi	a5,a5,16 # 40001010 <_end+0x3ffff670>
+ 3a0:	0007a783          	lw	a5,0(a5)
+ 3a4:	0027f793          	andi	a5,a5,2
+ 3a8:	04079263          	bnez	a5,3ec <afe_sample+0xa0>
+
+    /* ------------------------------------------------------------------
+     * 4. Read results.  The registers are 32-bit but only [15:0] are
+     *    meaningful.  We mask to 16 bits for safety.
+     * ----------------------------------------------------------------*/
+    out->voltage = (uint16_t)(REG_READ(AFE_VOLTAGE) & 0xFFFF);
+ 3ac:	400017b7          	lui	a5,0x40001
+ 3b0:	00478793          	addi	a5,a5,4 # 40001004 <_end+0x3ffff664>
+ 3b4:	0007a783          	lw	a5,0(a5)
+ 3b8:	00f51023          	sh	a5,0(a0)
+    out->current = (uint16_t)(REG_READ(AFE_CURRENT) & 0xFFFF);
+ 3bc:	400017b7          	lui	a5,0x40001
+ 3c0:	00878793          	addi	a5,a5,8 # 40001008 <_end+0x3ffff668>
+ 3c4:	0007a783          	lw	a5,0(a5)
+ 3c8:	00f51123          	sh	a5,2(a0)
+    out->temp    = (uint16_t)(REG_READ(AFE_TEMP)    & 0xFFFF);
+ 3cc:	400017b7          	lui	a5,0x40001
+ 3d0:	00c78793          	addi	a5,a5,12 # 4000100c <_end+0x3ffff66c>
+ 3d4:	0007a783          	lw	a5,0(a5)
+ 3d8:	00f51223          	sh	a5,4(a0)
+
+    return 0;  /* Success */
+ 3dc:	00000513          	li	a0,0
+ 3e0:	00008067          	ret
+        return -1;  /* Data not valid — possible SPI error */
+ 3e4:	fff00513          	li	a0,-1
+ 3e8:	00008067          	ret
+        return -1;
+ 3ec:	fff00513          	li	a0,-1
+}
+ 3f0:	00008067          	ret
+
+000003f4 <sec_transact>:
+/*--------------------------------------------------------------------------
+ * Helper: pack 16 bytes into 4 DIN registers (little-endian word order)
+ *------------------------------------------------------------------------*/
+static void pack_din(const uint8_t *data)
+{
+    REG_WRITE(SEC_DIN0, (uint32_t)data[0]        | ((uint32_t)data[1]  << 8)
+ 3f4:	00154783          	lbu	a5,1(a0)
+ 3f8:	00879793          	slli	a5,a5,0x8
+ 3fc:	00254703          	lbu	a4,2(a0)
+ 400:	01071713          	slli	a4,a4,0x10
+ 404:	00e7e7b3          	or	a5,a5,a4
+ 408:	00054703          	lbu	a4,0(a0)
+ 40c:	00e7e7b3          	or	a5,a5,a4
+ 410:	00354703          	lbu	a4,3(a0)
+ 414:	01871713          	slli	a4,a4,0x18
+ 418:	00e7e7b3          	or	a5,a5,a4
+ 41c:	40002737          	lui	a4,0x40002
+ 420:	00f72623          	sw	a5,12(a4) # 4000200c <_end+0x4000066c>
+                      | ((uint32_t)data[2]  << 16) | ((uint32_t)data[3]  << 24));
+    REG_WRITE(SEC_DIN1, (uint32_t)data[4]        | ((uint32_t)data[5]  << 8)
+ 424:	00554783          	lbu	a5,5(a0)
+ 428:	00879793          	slli	a5,a5,0x8
+ 42c:	00654703          	lbu	a4,6(a0)
+ 430:	01071713          	slli	a4,a4,0x10
+ 434:	00e7e7b3          	or	a5,a5,a4
+ 438:	00454703          	lbu	a4,4(a0)
+ 43c:	00e7e7b3          	or	a5,a5,a4
+ 440:	00754703          	lbu	a4,7(a0)
+ 444:	01871713          	slli	a4,a4,0x18
+ 448:	00e7e7b3          	or	a5,a5,a4
+ 44c:	40002737          	lui	a4,0x40002
+ 450:	00f72823          	sw	a5,16(a4) # 40002010 <_end+0x40000670>
+                      | ((uint32_t)data[6]  << 16) | ((uint32_t)data[7]  << 24));
+    REG_WRITE(SEC_DIN2, (uint32_t)data[8]        | ((uint32_t)data[9]  << 8)
+ 454:	00954783          	lbu	a5,9(a0)
+ 458:	00879793          	slli	a5,a5,0x8
+ 45c:	00a54703          	lbu	a4,10(a0)
+ 460:	01071713          	slli	a4,a4,0x10
+ 464:	00e7e7b3          	or	a5,a5,a4
+ 468:	00854703          	lbu	a4,8(a0)
+ 46c:	00e7e7b3          	or	a5,a5,a4
+ 470:	00b54703          	lbu	a4,11(a0)
+ 474:	01871713          	slli	a4,a4,0x18
+ 478:	00e7e7b3          	or	a5,a5,a4
+ 47c:	40002737          	lui	a4,0x40002
+ 480:	00f72a23          	sw	a5,20(a4) # 40002014 <_end+0x40000674>
+                      | ((uint32_t)data[10] << 16) | ((uint32_t)data[11] << 24));
+    REG_WRITE(SEC_DIN3, (uint32_t)data[12]       | ((uint32_t)data[13] << 8)
+ 484:	00d54783          	lbu	a5,13(a0)
+ 488:	00879793          	slli	a5,a5,0x8
+ 48c:	00e54703          	lbu	a4,14(a0)
+ 490:	01071713          	slli	a4,a4,0x10
+ 494:	00e7e7b3          	or	a5,a5,a4
+ 498:	00c54703          	lbu	a4,12(a0)
+ 49c:	00e7e7b3          	or	a5,a5,a4
+ 4a0:	00f54703          	lbu	a4,15(a0)
+ 4a4:	01871713          	slli	a4,a4,0x18
+ 4a8:	00e7e7b3          	or	a5,a5,a4
+ 4ac:	40002737          	lui	a4,0x40002
+ 4b0:	00f72c23          	sw	a5,24(a4) # 40002018 <_end+0x40000678>
+
+    /* 1. Load input data into DIN registers */
+    pack_din(in);
+
+    /* 2. Set Secure Element I2C address (7-bit, default 0x55) */
+    REG_WRITE(SEC_ADDR, 0x55);
+ 4b4:	400027b7          	lui	a5,0x40002
+ 4b8:	05500713          	li	a4,85
+ 4bc:	00e7a423          	sw	a4,8(a5) # 40002008 <_end+0x40000668>
+
+    /* 3. Trigger: set start=1, enc_dec bit according to operation.
+     *    CTRL[0]=start, CTRL[1]=enc_dec (1=encrypt, 0=decrypt). */
+    REG_WRITE(SEC_CTRL, SEC_CTRL_START | (encrypt ? SEC_CTRL_ENC : 0));
+ 4c0:	00163793          	seqz	a5,a2
+ 4c4:	40f007b3          	neg	a5,a5
+ 4c8:	ffe7f793          	andi	a5,a5,-2
+ 4cc:	00378793          	addi	a5,a5,3
+ 4d0:	40002737          	lui	a4,0x40002
+ 4d4:	00f72023          	sw	a5,0(a4) # 40002000 <_end+0x40000660>
+ 4d8:	0ff0000f          	fence
+ 4dc:	00002737          	lui	a4,0x2
+ 4e0:	71070713          	addi	a4,a4,1808 # 2710 <_end+0xd70>
+
+    /* 4. Poll STATUS.done — the hardware clears busy and sets done
+     *    after completing the full I2C write+read sequence. */
+    timeout = POLL_TIMEOUT;
+    while (1) {
+        status = REG_READ(SEC_STATUS);
+ 4e4:	40002637          	lui	a2,0x40002
+ 4e8:	00460613          	addi	a2,a2,4 # 40002004 <_end+0x40000664>
+ 4ec:	00062783          	lw	a5,0(a2)
+
+        /* Check for errors first */
+        if (status & SEC_STATUS_NACK)
+            return -1;  /* SE did not acknowledge — chip missing or wrong addr */
+        if (status & SEC_STATUS_ERR)
+ 4f0:	0067f693          	andi	a3,a5,6
+ 4f4:	0c069263          	bnez	a3,5b8 <sec_transact+0x1c4>
+            return -1;  /* I2C bus error */
+
+        /* Check for completion */
+        if (status & SEC_STATUS_DONE)
+ 4f8:	0017f793          	andi	a5,a5,1
+ 4fc:	00079a63          	bnez	a5,510 <sec_transact+0x11c>
+            break;
+
+        if (--timeout == 0)
+ 500:	fff70713          	addi	a4,a4,-1
+ 504:	fe0714e3          	bnez	a4,4ec <sec_transact+0xf8>
+            return -1;  /* Timed out */
+ 508:	fff00513          	li	a0,-1
+
+    /* 5. Unpack result from DOUT registers into output buffer */
+    unpack_dout(out);
+
+    return 0;
+}
+ 50c:	00008067          	ret
+    w = REG_READ(SEC_DOUT0);
+ 510:	400027b7          	lui	a5,0x40002
+ 514:	01c78793          	addi	a5,a5,28 # 4000201c <_end+0x4000067c>
+ 518:	0007a783          	lw	a5,0(a5)
+    data[0]  = (uint8_t)(w);       data[1]  = (uint8_t)(w >> 8);
+ 51c:	00f58023          	sb	a5,0(a1)
+ 520:	0087d713          	srli	a4,a5,0x8
+ 524:	00e580a3          	sb	a4,1(a1)
+    data[2]  = (uint8_t)(w >> 16); data[3]  = (uint8_t)(w >> 24);
+ 528:	0107d713          	srli	a4,a5,0x10
+ 52c:	00e58123          	sb	a4,2(a1)
+ 530:	0187d793          	srli	a5,a5,0x18
+ 534:	00f581a3          	sb	a5,3(a1)
+    w = REG_READ(SEC_DOUT1);
+ 538:	400027b7          	lui	a5,0x40002
+ 53c:	02078793          	addi	a5,a5,32 # 40002020 <_end+0x40000680>
+ 540:	0007a783          	lw	a5,0(a5)
+    data[4]  = (uint8_t)(w);       data[5]  = (uint8_t)(w >> 8);
+ 544:	00f58223          	sb	a5,4(a1)
+ 548:	0087d713          	srli	a4,a5,0x8
+ 54c:	00e582a3          	sb	a4,5(a1)
+    data[6]  = (uint8_t)(w >> 16); data[7]  = (uint8_t)(w >> 24);
+ 550:	0107d713          	srli	a4,a5,0x10
+ 554:	00e58323          	sb	a4,6(a1)
+ 558:	0187d793          	srli	a5,a5,0x18
+ 55c:	00f583a3          	sb	a5,7(a1)
+    w = REG_READ(SEC_DOUT2);
+ 560:	400027b7          	lui	a5,0x40002
+ 564:	02478793          	addi	a5,a5,36 # 40002024 <_end+0x40000684>
+ 568:	0007a783          	lw	a5,0(a5)
+    data[8]  = (uint8_t)(w);       data[9]  = (uint8_t)(w >> 8);
+ 56c:	00f58423          	sb	a5,8(a1)
+ 570:	0087d713          	srli	a4,a5,0x8
+ 574:	00e584a3          	sb	a4,9(a1)
+    data[10] = (uint8_t)(w >> 16); data[11] = (uint8_t)(w >> 24);
+ 578:	0107d713          	srli	a4,a5,0x10
+ 57c:	00e58523          	sb	a4,10(a1)
+ 580:	0187d793          	srli	a5,a5,0x18
+ 584:	00f585a3          	sb	a5,11(a1)
+    w = REG_READ(SEC_DOUT3);
+ 588:	400027b7          	lui	a5,0x40002
+ 58c:	02878793          	addi	a5,a5,40 # 40002028 <_end+0x40000688>
+ 590:	0007a783          	lw	a5,0(a5)
+    data[12] = (uint8_t)(w);       data[13] = (uint8_t)(w >> 8);
+ 594:	00f58623          	sb	a5,12(a1)
+ 598:	0087d713          	srli	a4,a5,0x8
+ 59c:	00e586a3          	sb	a4,13(a1)
+    data[14] = (uint8_t)(w >> 16); data[15] = (uint8_t)(w >> 24);
+ 5a0:	0107d713          	srli	a4,a5,0x10
+ 5a4:	00e58723          	sb	a4,14(a1)
+ 5a8:	0187d793          	srli	a5,a5,0x18
+ 5ac:	00f587a3          	sb	a5,15(a1)
+    return 0;
+ 5b0:	00000513          	li	a0,0
+}
+ 5b4:	00008067          	ret
+            return -1;  /* I2C bus error */
+ 5b8:	fff00513          	li	a0,-1
+ 5bc:	00008067          	ret
+
+000005c0 <sec_encrypt>:
+
+int sec_encrypt(const uint8_t *in, uint8_t *out)
+{
+ 5c0:	ff010113          	addi	sp,sp,-16
+ 5c4:	00112623          	sw	ra,12(sp)
+    return sec_transact(in, out, 1);
+ 5c8:	00100613          	li	a2,1
+ 5cc:	e29ff0ef          	jal	3f4 <sec_transact>
+}
+ 5d0:	00c12083          	lw	ra,12(sp)
+ 5d4:	01010113          	addi	sp,sp,16
+ 5d8:	00008067          	ret
+
+000005dc <sec_decrypt>:
+
+int sec_decrypt(const uint8_t *in, uint8_t *out)
+{
+ 5dc:	ff010113          	addi	sp,sp,-16
+ 5e0:	00112623          	sw	ra,12(sp)
+    return sec_transact(in, out, 0);
+ 5e4:	00000613          	li	a2,0
+ 5e8:	e0dff0ef          	jal	3f4 <sec_transact>
+}
+ 5ec:	00c12083          	lw	ra,12(sp)
+ 5f0:	01010113          	addi	sp,sp,16
+ 5f4:	00008067          	ret
+
+000005f8 <nfc_send>:
+{
+    int timeout;
+    uint32_t word;
+    int i;
+
+    if (len == 0 || len > 240)
+ 5f8:	fff58793          	addi	a5,a1,-1
+ 5fc:	0ff7f793          	zext.b	a5,a5
+ 600:	0ef00713          	li	a4,239
+ 604:	0cf76463          	bltu	a4,a5,6cc <nfc_send+0xd4>
+    /* ------------------------------------------------------------------
+     * 1. Copy data into mailbox, packing 4 bytes per 32-bit word.
+     *    The mailbox is mapped at NFC_MAILBOX (0x10 offset).
+     *    Each word address increments by 4.
+     * ----------------------------------------------------------------*/
+    for (i = 0; i < len; i += 4) {
+ 608:	00058693          	mv	a3,a1
+ 60c:	fff58893          	addi	a7,a1,-1
+ 610:	ffc8f893          	andi	a7,a7,-4
+ 614:	00588893          	addi	a7,a7,5
+ 618:	00100793          	li	a5,1
+        word |= (uint32_t)data[i];
+        if (i + 1 < len) word |= ((uint32_t)data[i + 1] << 8);
+        if (i + 2 < len) word |= ((uint32_t)data[i + 2] << 16);
+        if (i + 3 < len) word |= ((uint32_t)data[i + 3] << 24);
+
+        REG_WRITE(NFC_MAILBOX + i, word);  /* i is already byte-aligned to 4 */
+ 61c:	40003337          	lui	t1,0x40003
+ 620:	00f30313          	addi	t1,t1,15 # 4000300f <_end+0x4000166f>
+ 624:	0180006f          	j	63c <nfc_send+0x44>
+ 628:	00678633          	add	a2,a5,t1
+ 62c:	00e62023          	sw	a4,0(a2)
+    for (i = 0; i < len; i += 4) {
+ 630:	00450513          	addi	a0,a0,4
+ 634:	00478793          	addi	a5,a5,4
+ 638:	05178463          	beq	a5,a7,680 <nfc_send+0x88>
+        word |= (uint32_t)data[i];
+ 63c:	00050613          	mv	a2,a0
+ 640:	00054703          	lbu	a4,0(a0)
+        if (i + 1 < len) word |= ((uint32_t)data[i + 1] << 8);
+ 644:	00d7d863          	bge	a5,a3,654 <nfc_send+0x5c>
+ 648:	00154803          	lbu	a6,1(a0)
+ 64c:	00881813          	slli	a6,a6,0x8
+ 650:	01076733          	or	a4,a4,a6
+        if (i + 2 < len) word |= ((uint32_t)data[i + 2] << 16);
+ 654:	00178813          	addi	a6,a5,1
+ 658:	00d85863          	bge	a6,a3,668 <nfc_send+0x70>
+ 65c:	00264803          	lbu	a6,2(a2)
+ 660:	01081813          	slli	a6,a6,0x10
+ 664:	01076733          	or	a4,a4,a6
+        if (i + 3 < len) word |= ((uint32_t)data[i + 3] << 24);
+ 668:	00278813          	addi	a6,a5,2
+ 66c:	fad85ee3          	bge	a6,a3,628 <nfc_send+0x30>
+ 670:	00364603          	lbu	a2,3(a2)
+ 674:	01861613          	slli	a2,a2,0x18
+ 678:	00c76733          	or	a4,a4,a2
+ 67c:	fadff06f          	j	628 <nfc_send+0x30>
+    }
+
+    /* ------------------------------------------------------------------
+     * 2. Set the length register.
+     * ----------------------------------------------------------------*/
+    REG_WRITE(NFC_LEN, (uint32_t)len);
+ 680:	400037b7          	lui	a5,0x40003
+ 684:	00b7a423          	sw	a1,8(a5) # 40003008 <_end+0x40001668>
+
+    /* ------------------------------------------------------------------
+     * 3. Trigger TX.
+     * ----------------------------------------------------------------*/
+    REG_WRITE(NFC_CTRL, NFC_CTRL_TX_REQ);
+ 688:	400037b7          	lui	a5,0x40003
+ 68c:	00100713          	li	a4,1
+ 690:	00e7a023          	sw	a4,0(a5) # 40003000 <_end+0x40001660>
+ 694:	0ff0000f          	fence
+ 698:	00002737          	lui	a4,0x2
+ 69c:	71070713          	addi	a4,a4,1808 # 2710 <_end+0xd70>
+    /* ------------------------------------------------------------------
+     * 4. Poll STATUS.tx_done.
+     * ----------------------------------------------------------------*/
+    timeout = POLL_TIMEOUT;
+    while (1) {
+        uint32_t status = REG_READ(NFC_STATUS);
+ 6a0:	40003637          	lui	a2,0x40003
+ 6a4:	00460613          	addi	a2,a2,4 # 40003004 <_end+0x40001664>
+ 6a8:	00062783          	lw	a5,0(a2)
+        if (status & NFC_STATUS_ERR)
+ 6ac:	0047f693          	andi	a3,a5,4
+ 6b0:	02069263          	bnez	a3,6d4 <nfc_send+0xdc>
+            return -1;  /* NFC controller reported error */
+        if (status & NFC_STATUS_TX_DONE)
+ 6b4:	0017f793          	andi	a5,a5,1
+ 6b8:	02079263          	bnez	a5,6dc <nfc_send+0xe4>
+            break;
+        if (--timeout == 0)
+ 6bc:	fff70713          	addi	a4,a4,-1
+ 6c0:	fe0714e3          	bnez	a4,6a8 <nfc_send+0xb0>
+            return -1;
+ 6c4:	fff00513          	li	a0,-1
+ 6c8:	00008067          	ret
+        return -1;
+ 6cc:	fff00513          	li	a0,-1
+ 6d0:	00008067          	ret
+            return -1;  /* NFC controller reported error */
+ 6d4:	fff00513          	li	a0,-1
+ 6d8:	00008067          	ret
+    }
+
+    return 0;
+ 6dc:	00000513          	li	a0,0
+}
+ 6e0:	00008067          	ret
+
+000006e4 <nfc_recv>:
+
+    /* ------------------------------------------------------------------
+     * 1. Poll for rx_new_data flag.
+     * ----------------------------------------------------------------*/
+    timeout = POLL_TIMEOUT;
+    while (!(REG_READ(NFC_STATUS) & NFC_STATUS_RX_NEW)) {
+ 6e4:	00002737          	lui	a4,0x2
+ 6e8:	71070713          	addi	a4,a4,1808 # 2710 <_end+0xd70>
+ 6ec:	400036b7          	lui	a3,0x40003
+ 6f0:	00468693          	addi	a3,a3,4 # 40003004 <_end+0x40001664>
+ 6f4:	0006a783          	lw	a5,0(a3)
+ 6f8:	0027f793          	andi	a5,a5,2
+ 6fc:	02079063          	bnez	a5,71c <nfc_recv+0x38>
+        if (REG_READ(NFC_STATUS) & NFC_STATUS_ERR)
+ 700:	0006a783          	lw	a5,0(a3)
+ 704:	0047f793          	andi	a5,a5,4
+ 708:	0c079063          	bnez	a5,7c8 <nfc_recv+0xe4>
+            return -1;
+        if (--timeout == 0)
+ 70c:	fff70713          	addi	a4,a4,-1
+ 710:	fe0712e3          	bnez	a4,6f4 <nfc_recv+0x10>
+            return -1;
+ 714:	fff00513          	li	a0,-1
+        if (i + 2 < rx_len) buf[i + 2] = (uint8_t)(word >> 16);
+        if (i + 3 < rx_len) buf[i + 3] = (uint8_t)(word >> 24);
+    }
+
+    return 0;
+}
+ 718:	00008067          	ret
+    uint8_t rx_len = (uint8_t)(REG_READ(NFC_LEN) & 0xFF);
+ 71c:	400037b7          	lui	a5,0x40003
+ 720:	00878793          	addi	a5,a5,8 # 40003008 <_end+0x40001668>
+ 724:	0007a783          	lw	a5,0(a5)
+ 728:	0ff7f793          	zext.b	a5,a5
+    if (rx_len == 0) rx_len = 240;  /* Default: full mailbox */
+ 72c:	00079463          	bnez	a5,734 <nfc_recv+0x50>
+ 730:	0f000793          	li	a5,240
+    *len = rx_len;
+ 734:	00f58023          	sb	a5,0(a1)
+    for (i = 0; i < rx_len; i += 4) {
+ 738:	00078693          	mv	a3,a5
+ 73c:	fff78613          	addi	a2,a5,-1
+ 740:	ffc67613          	andi	a2,a2,-4
+ 744:	400037b7          	lui	a5,0x40003
+ 748:	01478793          	addi	a5,a5,20 # 40003014 <_end+0x40001674>
+ 74c:	00f60633          	add	a2,a2,a5
+ 750:	400037b7          	lui	a5,0x40003
+ 754:	01078793          	addi	a5,a5,16 # 40003010 <_end+0x40001670>
+        if (i + 1 < rx_len) buf[i + 1] = (uint8_t)(word >> 8);
+ 758:	bfffde37          	lui	t3,0xbfffd
+ 75c:	ff1e0e13          	addi	t3,t3,-15 # bfffcff1 <_end+0xbfffb651>
+        if (i + 2 < rx_len) buf[i + 2] = (uint8_t)(word >> 16);
+ 760:	bfffd337          	lui	t1,0xbfffd
+ 764:	ff230313          	addi	t1,t1,-14 # bfffcff2 <_end+0xbfffb652>
+        if (i + 3 < rx_len) buf[i + 3] = (uint8_t)(word >> 24);
+ 768:	bfffd8b7          	lui	a7,0xbfffd
+ 76c:	ff388893          	addi	a7,a7,-13 # bfffcff3 <_end+0xbfffb653>
+ 770:	0100006f          	j	780 <nfc_recv+0x9c>
+    for (i = 0; i < rx_len; i += 4) {
+ 774:	00478793          	addi	a5,a5,4
+ 778:	00450513          	addi	a0,a0,4
+ 77c:	04c78263          	beq	a5,a2,7c0 <nfc_recv+0xdc>
+        word = REG_READ(NFC_MAILBOX + i);
+ 780:	0007a703          	lw	a4,0(a5)
+        buf[i] = (uint8_t)(word);
+ 784:	00050593          	mv	a1,a0
+ 788:	00e50023          	sb	a4,0(a0)
+        if (i + 1 < rx_len) buf[i + 1] = (uint8_t)(word >> 8);
+ 78c:	01c78833          	add	a6,a5,t3
+ 790:	00d85663          	bge	a6,a3,79c <nfc_recv+0xb8>
+ 794:	00875813          	srli	a6,a4,0x8
+ 798:	010500a3          	sb	a6,1(a0)
+        if (i + 2 < rx_len) buf[i + 2] = (uint8_t)(word >> 16);
+ 79c:	00678833          	add	a6,a5,t1
+ 7a0:	00d85663          	bge	a6,a3,7ac <nfc_recv+0xc8>
+ 7a4:	01075813          	srli	a6,a4,0x10
+ 7a8:	01058123          	sb	a6,2(a1)
+        if (i + 3 < rx_len) buf[i + 3] = (uint8_t)(word >> 24);
+ 7ac:	01178833          	add	a6,a5,a7
+ 7b0:	fcd852e3          	bge	a6,a3,774 <nfc_recv+0x90>
+ 7b4:	01875713          	srli	a4,a4,0x18
+ 7b8:	00e581a3          	sb	a4,3(a1)
+ 7bc:	fb9ff06f          	j	774 <nfc_recv+0x90>
+    return 0;
+ 7c0:	00000513          	li	a0,0
+ 7c4:	00008067          	ret
+            return -1;
+ 7c8:	fff00513          	li	a0,-1
+ 7cc:	00008067          	ret
+
+000007d0 <mac_clear>:
+
+void mac_clear(void)
+{
+    /* Pulse CTRL.clear to reset the accumulator to zero.
+     * The hardware auto-clears this bit after one cycle. */
+    REG_WRITE(MAC_CTRL, MAC_CTRL_CLEAR);
+ 7d0:	400047b7          	lui	a5,0x40004
+ 7d4:	00200713          	li	a4,2
+ 7d8:	00e7a023          	sw	a4,0(a5) # 40004000 <_end+0x40002660>
+ 7dc:	0ff0000f          	fence
+    memory_barrier();
+}
+ 7e0:	00008067          	ret
+
+000007e4 <mac_accumulate>:
+    /* ------------------------------------------------------------------
+     * 1. Write operands.
+     *    OP_A and OP_B are 32-bit registers but only the lower 16 bits
+     *    are used.  Sign-extension is handled by the hardware.
+     * ----------------------------------------------------------------*/
+    REG_WRITE(MAC_OP_A, (uint32_t)(uint16_t)a);
+ 7e4:	01051513          	slli	a0,a0,0x10
+ 7e8:	01055513          	srli	a0,a0,0x10
+ 7ec:	400047b7          	lui	a5,0x40004
+ 7f0:	00a7a223          	sw	a0,4(a5) # 40004004 <_end+0x40002664>
+    REG_WRITE(MAC_OP_B, (uint32_t)(uint16_t)b);
+ 7f4:	01059593          	slli	a1,a1,0x10
+ 7f8:	0105d593          	srli	a1,a1,0x10
+ 7fc:	400047b7          	lui	a5,0x40004
+ 800:	00b7a423          	sw	a1,8(a5) # 40004008 <_end+0x40002668>
+
+    /* ------------------------------------------------------------------
+     * 2. Trigger one MAC operation.
+     * ----------------------------------------------------------------*/
+    REG_WRITE(MAC_CTRL, MAC_CTRL_START);
+ 804:	400047b7          	lui	a5,0x40004
+ 808:	00100713          	li	a4,1
+ 80c:	00e7a023          	sw	a4,0(a5) # 40004000 <_end+0x40002660>
+ 810:	0ff0000f          	fence
+     * 3. Poll STATUS.done.
+     *    For a single-cycle multiplier this completes almost instantly,
+     *    but we still include a timeout for robustness.
+     * ----------------------------------------------------------------*/
+    timeout = POLL_TIMEOUT;
+    while (!(REG_READ(MAC_STATUS) & MAC_STATUS_DONE)) {
+ 814:	00002737          	lui	a4,0x2
+ 818:	71070713          	addi	a4,a4,1808 # 2710 <_end+0xd70>
+ 81c:	400046b7          	lui	a3,0x40004
+ 820:	01468693          	addi	a3,a3,20 # 40004014 <_end+0x40002674>
+ 824:	0006a783          	lw	a5,0(a3)
+ 828:	0017f793          	andi	a5,a5,1
+ 82c:	00079a63          	bnez	a5,840 <mac_accumulate+0x5c>
+        if (--timeout == 0)
+ 830:	fff70713          	addi	a4,a4,-1
+ 834:	fe0718e3          	bnez	a4,824 <mac_accumulate+0x40>
+            return (int32_t)0x80000000;  /* Error sentinel */
+ 838:	80000537          	lui	a0,0x80000
+
+    /* ------------------------------------------------------------------
+     * 4. Read the current accumulator value.
+     * ----------------------------------------------------------------*/
+    return (int32_t)REG_READ(MAC_RESULT);
+}
+ 83c:	00008067          	ret
+    return (int32_t)REG_READ(MAC_RESULT);
+ 840:	400047b7          	lui	a5,0x40004
+ 844:	0107a503          	lw	a0,16(a5) # 40004010 <_end+0x40002670>
+ 848:	00008067          	ret
+
+0000084c <mac_dot_product>:
+
+int32_t mac_dot_product(const int16_t *weights,
+                        const int16_t *values, int n)
+{
+ 84c:	fe010113          	addi	sp,sp,-32
+ 850:	00112e23          	sw	ra,28(sp)
+ 854:	00912a23          	sw	s1,20(sp)
+ 858:	01212823          	sw	s2,16(sp)
+ 85c:	01312623          	sw	s3,12(sp)
+ 860:	00050913          	mv	s2,a0
+ 864:	00058493          	mv	s1,a1
+ 868:	00060993          	mv	s3,a2
+    int i;
+    int32_t result;
+
+    /* Clear accumulator before starting the dot product */
+    mac_clear();
+ 86c:	f65ff0ef          	jal	7d0 <mac_clear>
+
+    for (i = 0; i < n; i++) {
+ 870:	03305c63          	blez	s3,8a8 <mac_dot_product+0x5c>
+ 874:	00812c23          	sw	s0,24(sp)
+ 878:	00090413          	mv	s0,s2
+ 87c:	00199993          	slli	s3,s3,0x1
+ 880:	01390933          	add	s2,s2,s3
+        result = mac_accumulate(weights[i], values[i]);
+        if (result == (int32_t)0x80000000)
+ 884:	800009b7          	lui	s3,0x80000
+        result = mac_accumulate(weights[i], values[i]);
+ 888:	00049583          	lh	a1,0(s1)
+ 88c:	00041503          	lh	a0,0(s0)
+ 890:	f55ff0ef          	jal	7e4 <mac_accumulate>
+        if (result == (int32_t)0x80000000)
+ 894:	03350a63          	beq	a0,s3,8c8 <mac_dot_product+0x7c>
+    for (i = 0; i < n; i++) {
+ 898:	00240413          	addi	s0,s0,2
+ 89c:	00248493          	addi	s1,s1,2
+ 8a0:	ff2414e3          	bne	s0,s2,888 <mac_dot_product+0x3c>
+ 8a4:	01812403          	lw	s0,24(sp)
+            return result;  /* Propagate error */
+    }
+
+    /* Final result is already in `result` from the last iteration.
+     * Alternatively read MAC_RESULT one more time for safety: */
+    return (int32_t)REG_READ(MAC_RESULT);
+ 8a8:	400047b7          	lui	a5,0x40004
+ 8ac:	0107a503          	lw	a0,16(a5) # 40004010 <_end+0x40002670>
+}
+ 8b0:	01c12083          	lw	ra,28(sp)
+ 8b4:	01412483          	lw	s1,20(sp)
+ 8b8:	01012903          	lw	s2,16(sp)
+ 8bc:	00c12983          	lw	s3,12(sp)
+ 8c0:	02010113          	addi	sp,sp,32
+ 8c4:	00008067          	ret
+ 8c8:	01812403          	lw	s0,24(sp)
+ 8cc:	fe5ff06f          	j	8b0 <mac_dot_product+0x64>
+
+000008d0 <compute_soc>:
+};
+
+#define SOC_TABLE_LEN  (sizeof(soc_table) / sizeof(soc_table[0]))
+
+uint8_t compute_soc(uint16_t voltage)
+{
+ 8d0:	00050693          	mv	a3,a0
+    int i;
+
+    /* Clamp to range */
+    if (voltage <= soc_table[0].mv)
+ 8d4:	000017b7          	lui	a5,0x1
+ 8d8:	bb878793          	addi	a5,a5,-1096 # bb8 <__bss_end+0x21c>
+ 8dc:	08a7f463          	bgeu	a5,a0,964 <compute_soc+0x94>
+        return soc_table[0].soc;
+    if (voltage >= soc_table[SOC_TABLE_LEN - 1].mv)
+ 8e0:	000017b7          	lui	a5,0x1
+ 8e4:	06778793          	addi	a5,a5,103 # 1067 <__bss_end+0x6cb>
+        return soc_table[SOC_TABLE_LEN - 1].soc;
+ 8e8:	06400513          	li	a0,100
+    if (voltage >= soc_table[SOC_TABLE_LEN - 1].mv)
+ 8ec:	06d7ee63          	bltu	a5,a3,968 <compute_soc+0x98>
+ 8f0:	000017b7          	lui	a5,0x1
+ 8f4:	96c78793          	addi	a5,a5,-1684 # 96c <soc_table>
+
+    /* Find the bracket: soc_table[i-1].mv < voltage <= soc_table[i].mv */
+    for (i = 1; i < (int)SOC_TABLE_LEN; i++) {
+ 8f8:	00100713          	li	a4,1
+ 8fc:	00a00593          	li	a1,10
+        if (voltage <= soc_table[i].mv) {
+ 900:	0047d603          	lhu	a2,4(a5)
+ 904:	00d67c63          	bgeu	a2,a3,91c <compute_soc+0x4c>
+    for (i = 1; i < (int)SOC_TABLE_LEN; i++) {
+ 908:	00170713          	addi	a4,a4,1
+ 90c:	00478793          	addi	a5,a5,4
+ 910:	feb718e3          	bne	a4,a1,900 <compute_soc+0x30>
+            return (uint8_t)(s_lo + numer / denom);
+        }
+    }
+
+    /* Should never reach here */
+    return 0;
+ 914:	00000513          	li	a0,0
+ 918:	00008067          	ret
+            uint32_t v_lo  = soc_table[i - 1].mv;
+ 91c:	fff70593          	addi	a1,a4,-1
+ 920:	000017b7          	lui	a5,0x1
+ 924:	96c78793          	addi	a5,a5,-1684 # 96c <soc_table>
+ 928:	00259593          	slli	a1,a1,0x2
+ 92c:	00b785b3          	add	a1,a5,a1
+ 930:	0005d803          	lhu	a6,0(a1)
+            uint32_t s_lo  = soc_table[i - 1].soc;
+ 934:	0025c503          	lbu	a0,2(a1)
+            uint32_t s_hi  = soc_table[i].soc;
+ 938:	00271713          	slli	a4,a4,0x2
+ 93c:	00e787b3          	add	a5,a5,a4
+ 940:	0027c783          	lbu	a5,2(a5)
+            uint32_t numer = ((uint32_t)voltage - v_lo) * (s_hi - s_lo);
+ 944:	40a787b3          	sub	a5,a5,a0
+ 948:	410686b3          	sub	a3,a3,a6
+ 94c:	02d787b3          	mul	a5,a5,a3
+            uint32_t denom = v_hi - v_lo;
+ 950:	41060633          	sub	a2,a2,a6
+            return (uint8_t)(s_lo + numer / denom);
+ 954:	02c7d7b3          	divu	a5,a5,a2
+ 958:	00f50533          	add	a0,a0,a5
+ 95c:	0ff57513          	zext.b	a0,a0
+ 960:	00008067          	ret
+        return soc_table[0].soc;
+ 964:	00000513          	li	a0,0
+}
+ 968:	00008067          	ret

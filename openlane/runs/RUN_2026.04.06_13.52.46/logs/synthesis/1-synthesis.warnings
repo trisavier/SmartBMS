@@ -1,0 +1,23 @@
+Warning: Replacing memory \regs with list of registers. See /work/openlane/../rtl/apb_slave_stub.v:63
+Warning: Replacing memory \dout_array with list of registers. See /work/openlane/../rtl/security_engine.v:285
+Warning: Replacing memory \din_array with list of registers. See /work/openlane/../rtl/security_engine.v:74
+ABC: Warning: Detected 2 multi-output gates (for example, "sky130_fd_sc_hd__fa_1").
+Warning: Wire top.\trap is used but has no driver.
+Warning: Wire top.\se_sda_oe is used but has no driver.
+Warning: Wire top.\se_sda_o is used but has no driver.
+Warning: Wire top.\se_scl_oe is used but has no driver.
+Warning: Wire top.\se_scl_o is used but has no driver.
+Warning: Wire top.\nfc_tx_valid is used but has no driver.
+Warning: Wire top.\nfc_tx_req is used but has no driver.
+Warning: Wire top.\nfc_tx_data [7] is used but has no driver.
+Warning: Wire top.\nfc_tx_data [6] is used but has no driver.
+Warning: Wire top.\nfc_tx_data [5] is used but has no driver.
+Warning: Wire top.\nfc_tx_data [4] is used but has no driver.
+Warning: Wire top.\nfc_tx_data [3] is used but has no driver.
+Warning: Wire top.\nfc_tx_data [2] is used but has no driver.
+Warning: Wire top.\nfc_tx_data [1] is used but has no driver.
+Warning: Wire top.\nfc_tx_data [0] is used but has no driver.
+Warning: Wire top.\afe_sclk is used but has no driver.
+Warning: Wire top.\afe_mosi is used but has no driver.
+Warning: Wire top.\afe_cs_n is used but has no driver.
+Warnings: 21 unique messages, 21 total

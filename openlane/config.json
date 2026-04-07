@@ -1,0 +1,25 @@
+{
+    "DESIGN_NAME": "top",
+    "VERILOG_FILES": [
+        "dir::../rtl/afe_bridge.v",
+        "dir::../rtl/apb_interconnect.v",
+        "dir::../rtl/apb_slave_stub.v",
+        "dir::../rtl/i2c_master.v",
+        "dir::../rtl/mac_unit.v",
+        "dir::../rtl/nfc_mailbox.v",
+        "dir::../rtl/picorv32.v",
+        "dir::../rtl/security_engine.v",
+        "dir::../rtl/spi_master.v",
+        "dir::../rtl/sram.v",
+        "dir::../rtl/top.v"
+    ],
+    "CLOCK_PORT": "clk",
+    "CLOCK_PERIOD": 20.0,
+    "FP_SIZING": "relative",
+    "FP_CORE_UTIL": 40,
+    "FP_PIN_ORDER_CFG": "dir::pin_order.cfg",
+    "RT_MAX_LAYER": "met4",
+    "SDC_FILE": "dir::timing.sdc",
+    "PDK": "sky130A",
+    "STD_CELL_LIBRARY": "sky130_fd_sc_hd"
+}

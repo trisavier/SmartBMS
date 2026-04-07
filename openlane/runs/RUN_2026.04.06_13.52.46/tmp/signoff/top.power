@@ -1,0 +1,12 @@
+VPWR power 1.8
+VGND power 0.0
+#define std_input min@VGND max@VPWR
+afe_miso input std_input
+clk input std_input
+nfc_done input std_input
+nfc_error input std_input
+nfc_rx_valid input std_input
+resetn input std_input
+se_scl_i input std_input
+se_sda_i input std_input
+nfc_rx_data[7:0] input std_input

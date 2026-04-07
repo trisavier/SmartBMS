@@ -1,0 +1,19 @@
+Design Name: top
+Run Directory: /work/openlane/runs/RUN_2026.04.06_13.52.46
+----------------------------------------
+
+Magic DRC Summary:
+Source: /work/openlane/runs/RUN_2026.04.06_13.52.46/reports/signoff/drc.rpt
+Total Magic DRC violations is 0
+----------------------------------------
+
+LVS Summary:
+Source: /work/openlane/runs/RUN_2026.04.06_13.52.46/logs/signoff/39-top.lef.lvs.log
+Number of nets: 32427                      |Number of nets: 32427                      
+Design is LVS clean.
+----------------------------------------
+
+Antenna Summary:
+Source: /work/openlane/runs/RUN_2026.04.06_13.52.46/logs/signoff/41-arc.log
+Pin violations: 125
+Net violations: 81

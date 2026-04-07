@@ -1,0 +1,6 @@
+<< properties >>
+string FIXED_BBOX 0 0 176616 178760
+string GDS_END 84784226
+string GDS_FILE /work/openlane/runs/RUN_2026.04.06_13.52.46/results/signoff/top.magic.gds
+string GDS_START 1425334
+<< end >>

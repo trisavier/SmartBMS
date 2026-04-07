@@ -1,0 +1,748 @@
+library (top) {
+  comment                        : "";
+  delay_model                    : table_lookup;
+  simulation                     : false;
+  capacitive_load_unit (1,pF);
+  leakage_power_unit             : 1pW;
+  current_unit                   : "1A";
+  pulling_resistance_unit        : "1kohm";
+  time_unit                      : "1ns";
+  voltage_unit                   : "1v";
+  library_features(report_delay_calculation);
+
+  input_threshold_pct_rise : 50;
+  input_threshold_pct_fall : 50;
+  output_threshold_pct_rise : 50;
+  output_threshold_pct_fall : 50;
+  slew_lower_threshold_pct_rise : 20;
+  slew_lower_threshold_pct_fall : 20;
+  slew_upper_threshold_pct_rise : 80;
+  slew_upper_threshold_pct_fall : 80;
+  slew_derate_from_library : 1.0;
+
+
+  nom_process                    : 1.0;
+  nom_temperature                : 100.0;
+  nom_voltage                    : 1.60;
+
+  lu_table_template(template_1) {
+    variable_1 : total_output_net_capacitance;
+    index_1 ("0.00050,  0.00153,  0.00471,  0.01445,  0.04434,  0.13605,  0.41749");
+  }
+  type ("nfc_rx_data") {
+    base_type : array;
+    data_type : bit;
+    bit_width : 8;
+    bit_from : 7;
+    bit_to : 0;
+  }
+  type ("nfc_tx_data") {
+    base_type : array;
+    data_type : bit;
+    bit_width : 8;
+    bit_from : 7;
+    bit_to : 0;
+  }
+
+  cell ("top") {
+    pin("afe_cs_n") {
+      direction : output;
+      capacitance : 0.0005;
+      timing() {
+        related_pin : "clk";
+        timing_type : rising_edge;
+	cell_rise(template_1) {
+          values("4.62565,4.62983,4.63974,4.66489,4.73828,4.96448,5.65304");
+	}
+	rise_transition(template_1) {
+          values("0.01513,0.01842,0.02796,0.06014,0.16604,0.49713,1.51036");
+	}
+	cell_fall(template_1) {
+          values("4.14473,4.14809,4.15607,4.17291,4.21118,4.31597,4.63569");
+	}
+	fall_transition(template_1) {
+          values("0.01273,0.01516,0.02086,0.03524,0.07666,0.21234,0.64333");
+	}
+      }
+    }
+    pin("afe_miso") {
+      direction : input;
+      capacitance : 0.0030;
+      timing() {
+        related_pin : "clk";
+        timing_type : hold_rising;
+	rise_constraint(scalar) {
+          values("0.82111");
+	}
+	fall_constraint(scalar) {
+          values("0.84753");
+	}
+      }
+      timing() {
+        related_pin : "clk";
+        timing_type : setup_rising;
+	rise_constraint(scalar) {
+          values("-0.80668");
+	}
+	fall_constraint(scalar) {
+          values("-0.80427");
+	}
+      }
+    }
+    pin("afe_mosi") {
+      direction : output;
+      capacitance : 0.0006;
+      timing() {
+        related_pin : "clk";
+        timing_type : rising_edge;
+	cell_rise(template_1) {
+          values("4.29845,4.30251,4.31230,4.33738,4.41084,4.63713,5.32657");
+	}
+	rise_transition(template_1) {
+          values("0.01448,0.01780,0.02752,0.05998,0.16610,0.49704,1.51029");
+	}
+	cell_fall(template_1) {
+          values("4.49524,4.49862,4.50661,4.52351,4.56173,4.66654,4.98654");
+	}
+	fall_transition(template_1) {
+          values("0.01319,0.01554,0.02129,0.03545,0.07672,0.21219,0.64167");
+	}
+      }
+    }
+    pin("afe_sclk") {
+      direction : output;
+      capacitance : 0.0006;
+      timing() {
+        related_pin : "clk";
+        timing_type : rising_edge;
+	cell_rise(template_1) {
+          values("4.51322,4.51788,4.52862,4.55420,4.62754,4.85318,5.54225");
+	}
+	rise_transition(template_1) {
+          values("0.01742,0.02087,0.03039,0.06126,0.16612,0.49643,1.50879");
+	}
+	cell_fall(template_1) {
+          values("4.65446,4.65789,4.66590,4.68288,4.72101,4.82585,5.14631");
+	}
+	fall_transition(template_1) {
+          values("0.01390,0.01615,0.02197,0.03576,0.07681,0.21196,0.63909");
+	}
+      }
+    }
+    pin("clk") {
+      direction : input;
+      capacitance : 0.1376;
+    }
+    pin("nfc_done") {
+      direction : input;
+      capacitance : 0.0036;
+      timing() {
+        related_pin : "clk";
+        timing_type : hold_rising;
+	rise_constraint(scalar) {
+          values("0.84362");
+	}
+	fall_constraint(scalar) {
+          values("0.87726");
+	}
+      }
+      timing() {
+        related_pin : "clk";
+        timing_type : setup_rising;
+	rise_constraint(scalar) {
+          values("-0.73508");
+	}
+	fall_constraint(scalar) {
+          values("-0.82622");
+	}
+      }
+    }
+    pin("nfc_error") {
+      direction : input;
+      capacitance : 0.0037;
+      timing() {
+        related_pin : "clk";
+        timing_type : hold_rising;
+	rise_constraint(scalar) {
+          values("0.80816");
+	}
+	fall_constraint(scalar) {
+          values("0.85673");
+	}
+      }
+      timing() {
+        related_pin : "clk";
+        timing_type : setup_rising;
+	rise_constraint(scalar) {
+          values("0.33947");
+	}
+	fall_constraint(scalar) {
+          values("0.38772");
+	}
+      }
+    }
+    pin("nfc_rx_valid") {
+      direction : input;
+      capacitance : 0.0036;
+      timing() {
+        related_pin : "clk";
+        timing_type : hold_rising;
+	rise_constraint(scalar) {
+          values("0.84268");
+	}
+	fall_constraint(scalar) {
+          values("0.85295");
+	}
+      }
+      timing() {
+        related_pin : "clk";
+        timing_type : setup_rising;
+	rise_constraint(scalar) {
+          values("1.23332");
+	}
+	fall_constraint(scalar) {
+          values("1.18145");
+	}
+      }
+    }
+    pin("nfc_tx_req") {
+      direction : output;
+      capacitance : 0.0011;
+      timing() {
+        related_pin : "clk";
+        timing_type : rising_edge;
+	cell_rise(template_1) {
+          values("4.54271,4.54614,4.55499,4.57742,4.64282,4.85817,5.56961");
+	}
+	rise_transition(template_1) {
+          values("0.01747,0.01985,0.02731,0.05267,0.14436,0.45863,1.50633");
+	}
+	cell_fall(template_1) {
+          values("4.62955,4.63256,4.64053,4.65919,4.70474,4.84011,5.28787");
+	}
+	fall_transition(template_1) {
+          values("0.01550,0.01772,0.02342,0.03908,0.08880,0.26578,0.86364");
+	}
+      }
+    }
+    pin("nfc_tx_valid") {
+      direction : output;
+      capacitance : 0.0010;
+      timing() {
+        related_pin : "clk";
+        timing_type : rising_edge;
+	cell_rise(template_1) {
+          values("4.31666,4.31998,4.32874,4.35111,4.41661,4.63124,5.34213");
+	}
+	rise_transition(template_1) {
+          values("0.01663,0.01904,0.02669,0.05241,0.14439,0.45862,1.50302");
+	}
+	cell_fall(template_1) {
+          values("4.42466,4.42768,4.43565,4.45433,4.49990,4.63529,5.08267");
+	}
+	fall_transition(template_1) {
+          values("0.01544,0.01767,0.02331,0.03906,0.08874,0.26582,0.86371");
+	}
+      }
+    }
+    pin("resetn") {
+      direction : input;
+      capacitance : 0.0103;
+      timing() {
+        related_pin : "clk";
+        timing_type : hold_rising;
+	rise_constraint(scalar) {
+          values("1.11381");
+	}
+	fall_constraint(scalar) {
+          values("0.63091");
+	}
+      }
+      timing() {
+        related_pin : "clk";
+        timing_type : setup_rising;
+	rise_constraint(scalar) {
+          values("1.27057");
+	}
+	fall_constraint(scalar) {
+          values("0.85121");
+	}
+      }
+    }
+    pin("se_scl_i") {
+      direction : input;
+      capacitance : 0.0000;
+    }
+    pin("se_scl_o") {
+      direction : output;
+      capacitance : 0.0008;
+    }
+    pin("se_scl_oe") {
+      direction : output;
+      capacitance : 0.0008;
+      timing() {
+        related_pin : "clk";
+        timing_type : rising_edge;
+	cell_rise(template_1) {
+          values("4.95390,4.95827,4.96935,4.99454,5.06062,5.27524,5.98926");
+	}
+	rise_transition(template_1) {
+          values("0.02442,0.02764,0.03536,0.05830,0.14565,0.45841,1.50165");
+	}
+	cell_fall(template_1) {
+          values("4.95066,4.95390,4.96252,4.98220,5.02845,5.16372,5.61166");
+	}
+	fall_transition(template_1) {
+          values("0.01839,0.02065,0.02666,0.04183,0.09007,0.26643,0.86343");
+	}
+      }
+    }
+    pin("se_sda_i") {
+      direction : input;
+      capacitance : 0.0030;
+      timing() {
+        related_pin : "clk";
+        timing_type : hold_rising;
+	rise_constraint(scalar) {
+          values("0.75612");
+	}
+	fall_constraint(scalar) {
+          values("0.68795");
+	}
+      }
+      timing() {
+        related_pin : "clk";
+        timing_type : setup_rising;
+	rise_constraint(scalar) {
+          values("-0.67624");
+	}
+	fall_constraint(scalar) {
+          values("-0.55902");
+	}
+      }
+    }
+    pin("se_sda_o") {
+      direction : output;
+      capacitance : 0.0008;
+      timing() {
+        related_pin : "clk";
+        timing_type : rising_edge;
+	cell_rise(template_1) {
+          values("4.87273,4.87699,4.88774,4.91236,4.97826,5.19308,5.90708");
+	}
+	rise_transition(template_1) {
+          values("0.02339,0.02653,0.03410,0.05708,0.14525,0.45845,1.50171");
+	}
+	cell_fall(template_1) {
+          values("4.89693,4.90007,4.90844,4.92770,4.97364,5.10892,5.55734");
+	}
+	fall_transition(template_1) {
+          values("0.01736,0.01958,0.02557,0.04080,0.08967,0.26612,0.86342");
+	}
+      }
+    }
+    pin("se_sda_oe") {
+      direction : output;
+      capacitance : 0.0008;
+      timing() {
+        related_pin : "clk";
+        timing_type : rising_edge;
+	cell_rise(template_1) {
+          values("4.71590,4.71990,4.73000,4.75388,4.81959,5.03471,5.74792");
+	}
+	rise_transition(template_1) {
+          values("0.02148,0.02435,0.03186,0.05560,0.14494,0.45852,1.50384");
+	}
+	cell_fall(template_1) {
+          values("4.78888,4.79193,4.80002,4.81883,4.86444,4.99974,5.44868");
+	}
+	fall_transition(template_1) {
+          values("0.01625,0.01843,0.02440,0.03971,0.08923,0.26579,0.86340");
+	}
+      }
+    }
+    pin("trap") {
+      direction : output;
+      capacitance : 0.0011;
+      timing() {
+        related_pin : "clk";
+        timing_type : rising_edge;
+	cell_rise(template_1) {
+          values("4.75048,4.75471,4.76536,4.78987,4.85574,5.07060,5.78449");
+	}
+	rise_transition(template_1) {
+          values("0.02311,0.02621,0.03377,0.05687,0.14521,0.45846,1.50202");
+	}
+	cell_fall(template_1) {
+          values("4.45847,4.46147,4.46943,4.48803,4.53349,4.66880,5.11789");
+	}
+	fall_transition(template_1) {
+          values("0.01570,0.01787,0.02381,0.03917,0.08901,0.26564,0.86342");
+	}
+      }
+    }
+    bus("nfc_rx_data") {
+      bus_type : nfc_rx_data;
+      direction : input;
+      capacitance : 0.0000;
+    pin("nfc_rx_data[7]") {
+      direction : input;
+      capacitance : 0.0036;
+      timing() {
+        related_pin : "clk";
+        timing_type : hold_rising;
+	rise_constraint(scalar) {
+          values("0.57755");
+	}
+	fall_constraint(scalar) {
+          values("0.57526");
+	}
+      }
+      timing() {
+        related_pin : "clk";
+        timing_type : setup_rising;
+	rise_constraint(scalar) {
+          values("-0.33781");
+	}
+	fall_constraint(scalar) {
+          values("-0.26993");
+	}
+      }
+    }
+    pin("nfc_rx_data[6]") {
+      direction : input;
+      capacitance : 0.0033;
+      timing() {
+        related_pin : "clk";
+        timing_type : hold_rising;
+	rise_constraint(scalar) {
+          values("0.59295");
+	}
+	fall_constraint(scalar) {
+          values("0.57663");
+	}
+      }
+      timing() {
+        related_pin : "clk";
+        timing_type : setup_rising;
+	rise_constraint(scalar) {
+          values("-0.34276");
+	}
+	fall_constraint(scalar) {
+          values("-0.29050");
+	}
+      }
+    }
+    pin("nfc_rx_data[5]") {
+      direction : input;
+      capacitance : 0.0037;
+      timing() {
+        related_pin : "clk";
+        timing_type : hold_rising;
+	rise_constraint(scalar) {
+          values("0.61871");
+	}
+	fall_constraint(scalar) {
+          values("0.58835");
+	}
+      }
+      timing() {
+        related_pin : "clk";
+        timing_type : setup_rising;
+	rise_constraint(scalar) {
+          values("-0.35299");
+	}
+	fall_constraint(scalar) {
+          values("-0.31072");
+	}
+      }
+    }
+    pin("nfc_rx_data[4]") {
+      direction : input;
+      capacitance : 0.0036;
+      timing() {
+        related_pin : "clk";
+        timing_type : hold_rising;
+	rise_constraint(scalar) {
+          values("0.59905");
+	}
+	fall_constraint(scalar) {
+          values("0.55997");
+	}
+      }
+      timing() {
+        related_pin : "clk";
+        timing_type : setup_rising;
+	rise_constraint(scalar) {
+          values("-0.31817");
+	}
+	fall_constraint(scalar) {
+          values("-0.30231");
+	}
+      }
+    }
+    pin("nfc_rx_data[3]") {
+      direction : input;
+      capacitance : 0.0036;
+      timing() {
+        related_pin : "clk";
+        timing_type : hold_rising;
+	rise_constraint(scalar) {
+          values("0.57597");
+	}
+	fall_constraint(scalar) {
+          values("0.57054");
+	}
+      }
+      timing() {
+        related_pin : "clk";
+        timing_type : setup_rising;
+	rise_constraint(scalar) {
+          values("-0.22118");
+	}
+	fall_constraint(scalar) {
+          values("-0.21179");
+	}
+      }
+    }
+    pin("nfc_rx_data[2]") {
+      direction : input;
+      capacitance : 0.0036;
+      timing() {
+        related_pin : "clk";
+        timing_type : hold_rising;
+	rise_constraint(scalar) {
+          values("0.58179");
+	}
+	fall_constraint(scalar) {
+          values("0.57140");
+	}
+      }
+      timing() {
+        related_pin : "clk";
+        timing_type : setup_rising;
+	rise_constraint(scalar) {
+          values("-0.26763");
+	}
+	fall_constraint(scalar) {
+          values("-0.26437");
+	}
+      }
+    }
+    pin("nfc_rx_data[1]") {
+      direction : input;
+      capacitance : 0.0053;
+      timing() {
+        related_pin : "clk";
+        timing_type : hold_rising;
+	rise_constraint(scalar) {
+          values("0.57670");
+	}
+	fall_constraint(scalar) {
+          values("0.54154");
+	}
+      }
+      timing() {
+        related_pin : "clk";
+        timing_type : setup_rising;
+	rise_constraint(scalar) {
+          values("-0.28538");
+	}
+	fall_constraint(scalar) {
+          values("-0.26256");
+	}
+      }
+    }
+    pin("nfc_rx_data[0]") {
+      direction : input;
+      capacitance : 0.0056;
+      timing() {
+        related_pin : "clk";
+        timing_type : hold_rising;
+	rise_constraint(scalar) {
+          values("0.61751");
+	}
+	fall_constraint(scalar) {
+          values("0.57060");
+	}
+      }
+      timing() {
+        related_pin : "clk";
+        timing_type : setup_rising;
+	rise_constraint(scalar) {
+          values("-0.34158");
+	}
+	fall_constraint(scalar) {
+          values("-0.25419");
+	}
+      }
+    }
+    }
+    bus("nfc_tx_data") {
+      bus_type : nfc_tx_data;
+      direction : output;
+      capacitance : 0.0000;
+    pin("nfc_tx_data[7]") {
+      direction : output;
+      capacitance : 0.0010;
+      timing() {
+        related_pin : "clk";
+        timing_type : rising_edge;
+	cell_rise(template_1) {
+          values("4.65558,4.65958,4.66970,4.69359,4.75930,4.97442,5.68764");
+	}
+	rise_transition(template_1) {
+          values("0.02151,0.02439,0.03190,0.05563,0.14495,0.45852,1.50380");
+	}
+	cell_fall(template_1) {
+          values("4.71638,4.71939,4.72739,4.74606,4.79157,4.92687,5.37597");
+	}
+	fall_transition(template_1) {
+          values("0.01590,0.01806,0.02403,0.03936,0.08909,0.26568,0.86340");
+	}
+      }
+    }
+    pin("nfc_tx_data[6]") {
+      direction : output;
+      capacitance : 0.0008;
+      timing() {
+        related_pin : "clk";
+        timing_type : rising_edge;
+	cell_rise(template_1) {
+          values("4.57846,4.58232,4.59214,4.61567,4.68130,4.89656,5.60940");
+	}
+	rise_transition(template_1) {
+          values("0.02061,0.02336,0.03084,0.05493,0.14480,0.45855,1.50481");
+	}
+	cell_fall(template_1) {
+          values("4.66575,4.66875,4.67672,4.69532,4.74078,4.87609,5.32514");
+	}
+	fall_transition(template_1) {
+          values("0.01570,0.01786,0.02380,0.03917,0.08900,0.26564,0.86342");
+	}
+      }
+    }
+    pin("nfc_tx_data[5]") {
+      direction : output;
+      capacitance : 0.0013;
+      timing() {
+        related_pin : "clk";
+        timing_type : rising_edge;
+	cell_rise(template_1) {
+          values("4.65173,4.65533,4.66451,4.68730,4.75274,4.96829,5.68035");
+	}
+	rise_transition(template_1) {
+          values("0.01871,0.02120,0.02861,0.05345,0.14449,0.45861,1.50693");
+	}
+	cell_fall(template_1) {
+          values("4.78174,4.78474,4.79271,4.81133,4.85681,4.99214,5.44085");
+	}
+	fall_transition(template_1) {
+          values("0.01564,0.01782,0.02370,0.03915,0.08895,0.26568,0.86348");
+	}
+      }
+    }
+    pin("nfc_tx_data[4]") {
+      direction : output;
+      capacitance : 0.0010;
+      timing() {
+        related_pin : "clk";
+        timing_type : rising_edge;
+	cell_rise(template_1) {
+          values("4.55735,4.56094,4.57010,4.59287,4.65831,4.87387,5.58590");
+	}
+	rise_transition(template_1) {
+          values("0.01866,0.02114,0.02855,0.05342,0.14448,0.45861,1.50698");
+	}
+	cell_fall(template_1) {
+          values("4.68384,4.68685,4.69481,4.71344,4.75894,4.89428,5.34275");
+	}
+	fall_transition(template_1) {
+          values("0.01561,0.01780,0.02363,0.03913,0.08891,0.26571,0.86352");
+	}
+      }
+    }
+    pin("nfc_tx_data[3]") {
+      direction : output;
+      capacitance : 0.0010;
+      timing() {
+        related_pin : "clk";
+        timing_type : rising_edge;
+	cell_rise(template_1) {
+          values("4.36785,4.37126,4.38011,4.40252,4.46794,4.68322,5.39461");
+	}
+	rise_transition(template_1) {
+          values("0.01738,0.01977,0.02725,0.05264,0.14436,0.45863,1.50601");
+	}
+	cell_fall(template_1) {
+          values("4.52387,4.52688,4.53485,4.55350,4.59903,4.73439,5.18241");
+	}
+	fall_transition(template_1) {
+          values("0.01554,0.01775,0.02350,0.03910,0.08884,0.26575,0.86360");
+	}
+      }
+    }
+    pin("nfc_tx_data[2]") {
+      direction : output;
+      capacitance : 0.0010;
+      timing() {
+        related_pin : "clk";
+        timing_type : rising_edge;
+	cell_rise(template_1) {
+          values("4.19545,4.19891,4.20779,4.23024,4.29561,4.51120,5.22283");
+	}
+	rise_transition(template_1) {
+          values("0.01775,0.02012,0.02752,0.05276,0.14435,0.45864,1.50745");
+	}
+	cell_fall(template_1) {
+          values("4.27573,4.27875,4.28672,4.30537,4.35091,4.48628,4.93415");
+	}
+	fall_transition(template_1) {
+          values("0.01552,0.01773,0.02346,0.03909,0.08882,0.26577,0.86362");
+	}
+      }
+    }
+    pin("nfc_tx_data[1]") {
+      direction : output;
+      capacitance : 0.0011;
+      timing() {
+        related_pin : "clk";
+        timing_type : rising_edge;
+	cell_rise(template_1) {
+          values("4.11685,4.12023,4.12904,4.15143,4.21688,4.43189,5.14306");
+	}
+	rise_transition(template_1) {
+          values("0.01706,0.01946,0.02701,0.05254,0.14437,0.45863,1.50473");
+	}
+	cell_fall(template_1) {
+          values("4.21319,4.21621,4.22419,4.24286,4.28842,4.42380,4.87135");
+	}
+	fall_transition(template_1) {
+          values("0.01547,0.01769,0.02337,0.03907,0.08877,0.26580,0.86368");
+	}
+      }
+    }
+    pin("nfc_tx_data[0]") {
+      direction : output;
+      capacitance : 0.0008;
+      timing() {
+        related_pin : "clk";
+        timing_type : rising_edge;
+	cell_rise(template_1) {
+          values("4.21903,4.22237,4.23114,4.25352,4.31901,4.53378,5.24478");
+	}
+	rise_transition(template_1) {
+          values("0.01680,0.01920,0.02681,0.05246,0.14438,0.45862,1.50367");
+	}
+	cell_fall(template_1) {
+          values("4.38959,4.39261,4.40058,4.41924,4.46479,4.60016,5.04790");
+	}
+	fall_transition(template_1) {
+          values("0.01550,0.01771,0.02342,0.03908,0.08880,0.26578,0.86365");
+	}
+      }
+    }
+    }
+  }
+
+}

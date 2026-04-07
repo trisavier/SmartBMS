@@ -1,0 +1,286 @@
+%Warning-PINMISSING: /work/openlane/../rtl/top.v:138:7: Cell has missing pin: 'pcpi_valid'
+  138 |     ) u_cpu (
+      |       ^~~~~
+                     ... For warning description see https://verilator.org/warn/PINMISSING?v=5.009
+                     ... Use "/* verilator lint_off PINMISSING */" and lint_on around source to disable this message.
+%Warning-PINMISSING: /work/openlane/../rtl/top.v:138:7: Cell has missing pin: 'pcpi_insn'
+  138 |     ) u_cpu (
+      |       ^~~~~
+%Warning-PINMISSING: /work/openlane/../rtl/top.v:138:7: Cell has missing pin: 'pcpi_rs1'
+  138 |     ) u_cpu (
+      |       ^~~~~
+%Warning-PINMISSING: /work/openlane/../rtl/top.v:138:7: Cell has missing pin: 'pcpi_rs2'
+  138 |     ) u_cpu (
+      |       ^~~~~
+%Warning-WIDTHTRUNC: /work/openlane/../rtl/security_engine.v:285:35: Bit extraction of array[15:0] requires 4 bit index, not 5 bits.
+                                                                   : ... In instance top.u_security
+  285 |                         dout_array[byte_cnt] <= i2c_rd_data;
+      |                                   ^
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/top.v:59:17: Signal is not used: 'mem_instr'
+                                                        : ... In instance top
+   59 |     wire        mem_instr;
+      |                 ^~~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/top.v:67:17: Signal is not used: 'mem_la_read'
+                                                        : ... In instance top
+   67 |     wire        mem_la_read;
+      |                 ^~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/top.v:68:17: Signal is not used: 'mem_la_write'
+                                                        : ... In instance top
+   68 |     wire        mem_la_write;
+      |                 ^~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/top.v:69:17: Signal is not used: 'mem_la_addr'
+                                                        : ... In instance top
+   69 |     wire [31:0] mem_la_addr;
+      |                 ^~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/top.v:70:17: Signal is not used: 'mem_la_wdata'
+                                                        : ... In instance top
+   70 |     wire [31:0] mem_la_wdata;
+      |                 ^~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/top.v:71:17: Signal is not used: 'mem_la_wstrb'
+                                                        : ... In instance top
+   71 |     wire [ 3:0] mem_la_wstrb;
+      |                 ^~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/top.v:75:17: Signal is not used: 'eoi'
+                                                        : ... In instance top
+   75 |     wire [31:0] eoi;
+      |                 ^~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/top.v:78:17: Signal is not used: 'trace_valid'
+                                                        : ... In instance top
+   78 |     wire        trace_valid;
+      |                 ^~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/top.v:79:17: Signal is not used: 'trace_data'
+                                                        : ... In instance top
+   79 |     wire [35:0] trace_data;
+      |                 ^~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/top.v:205:17: Signal is not used: 'apb_pslverr_mux'
+                                                         : ... In instance top
+  205 |     wire        apb_pslverr_mux;
+      |                 ^~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/top.v:268:17: Signal is not used: 'pstrb_s'
+                                                         : ... In instance top
+  268 |     wire [ 3:0] pstrb_s  [0:3];
+      |                 ^~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/afe_bridge.v:41:24: Bits of signal are not used: 'paddr'[11:5,1:0]
+                                                               : ... In instance top.u_bms
+   41 |     input  wire [11:0] paddr,       
+      |                        ^~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/afe_bridge.v:42:24: Bits of signal are not used: 'pwdata'[31:1]
+                                                               : ... In instance top.u_bms
+   42 |     input  wire [31:0] pwdata,
+      |                        ^~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/afe_bridge.v:102:17: Signal is not used: 'spi_busy'
+                                                                : ... In instance top.u_bms
+  102 |     wire        spi_busy;
+      |                 ^~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/apb_interconnect.v:25:24: Signal is not used: 'PCLK'
+                                                                     : ... In instance top.u_apb_ic
+   25 |     input  wire        PCLK,
+      |                        ^~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/apb_interconnect.v:26:24: Signal is not used: 'PRESETn'
+                                                                     : ... In instance top.u_apb_ic
+   26 |     input  wire        PRESETn,
+      |                        ^~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/apb_interconnect.v:29:24: Bits of signal are not used: 'PADDR'[31:16]
+                                                                     : ... In instance top.u_apb_ic
+   29 |     input  wire [31:0] PADDR,
+      |                        ^~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/mac_unit.v:47:24: Bits of signal are not used: 'paddr'[11:5,1:0]
+                                                             : ... In instance top.u_mac
+   47 |     input  wire [11:0] paddr,
+      |                        ^~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/security_engine.v:34:24: Bits of signal are not used: 'paddr'[11:6,1:0]
+                                                                    : ... In instance top.u_security
+   34 |     input  wire [11:0] paddr,
+      |                        ^~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/security_engine.v:135:16: Signal is not used: 'i2c_busy'
+                                                                     : ... In instance top.u_security
+  135 |     wire       i2c_busy;
+      |                ^~~~~~~~
+%Warning-UNUSEDPARAM: /work/openlane/../rtl/security_engine.v:179:16: Parameter is not used: 'F_ERROR'
+                                                                    : ... In instance top.u_security
+  179 |     localparam F_ERROR    = 4'd10;
+      |                ^~~~~~~
+%Warning-UNUSEDPARAM: /work/openlane/../rtl/sram.v:13:15: Parameter is not used: 'SRAM_WORDS'
+                                                        : ... In instance top.u_sram
+   13 |     parameter SRAM_WORDS = 16384   
+      |               ^~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/sram.v:17:24: Signal is not used: 'mem_addr'
+                                                         : ... In instance top.u_sram
+   17 |     input  wire [31:0] mem_addr,
+      |                        ^~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/sram.v:18:24: Signal is not used: 'mem_wdata'
+                                                         : ... In instance top.u_sram
+   18 |     input  wire [31:0] mem_wdata,
+      |                        ^~~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/sram.v:19:24: Signal is not used: 'mem_wstrb'
+                                                         : ... In instance top.u_sram
+   19 |     input  wire [ 3:0] mem_wstrb,
+      |                        ^~~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/i2c_master.v:76:10: Signal is not used: 'scl_in'
+                                                               : ... In instance top.u_security.u_i2c
+   76 |     wire scl_in = scl_i;
+      |          ^~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/picorv32.v:181:13: Signal is not used: 'dbg_insn_addr'
+                                                              : ... In instance top.u_cpu
+  181 |  reg [31:0] dbg_insn_addr;
+      |             ^~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/picorv32.v:183:7: Signal is not used: 'dbg_mem_valid'
+                                                             : ... In instance top.u_cpu
+  183 |  wire dbg_mem_valid = mem_valid;
+      |       ^~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/picorv32.v:184:7: Signal is not used: 'dbg_mem_instr'
+                                                             : ... In instance top.u_cpu
+  184 |  wire dbg_mem_instr = mem_instr;
+      |       ^~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/picorv32.v:185:7: Signal is not used: 'dbg_mem_ready'
+                                                             : ... In instance top.u_cpu
+  185 |  wire dbg_mem_ready = mem_ready;
+      |       ^~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/picorv32.v:186:14: Signal is not used: 'dbg_mem_addr'
+                                                              : ... In instance top.u_cpu
+  186 |  wire [31:0] dbg_mem_addr  = mem_addr;
+      |              ^~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/picorv32.v:187:14: Signal is not used: 'dbg_mem_wdata'
+                                                              : ... In instance top.u_cpu
+  187 |  wire [31:0] dbg_mem_wdata = mem_wdata;
+      |              ^~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/picorv32.v:188:14: Signal is not used: 'dbg_mem_wstrb'
+                                                              : ... In instance top.u_cpu
+  188 |  wire [ 3:0] dbg_mem_wstrb = mem_wstrb;
+      |              ^~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/picorv32.v:189:14: Signal is not used: 'dbg_mem_rdata'
+                                                              : ... In instance top.u_cpu
+  189 |  wire [31:0] dbg_mem_rdata = mem_rdata;
+      |              ^~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/picorv32.v:375:7: Signal is not used: 'mem_busy'
+                                                             : ... In instance top.u_cpu
+  375 |  wire mem_busy = |{mem_do_prefetch, mem_do_rinst, mem_do_rdata, mem_do_wdata};
+      |       ^~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/picorv32.v:696:14: Signal is not used: 'dbg_rs1val'
+                                                              : ... In instance top.u_cpu
+  696 |   reg [31:0] dbg_rs1val;
+      |              ^~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/picorv32.v:697:14: Signal is not used: 'dbg_rs2val'
+                                                              : ... In instance top.u_cpu
+  697 |   reg [31:0] dbg_rs2val;
+      |              ^~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/picorv32.v:698:7: Signal is not used: 'dbg_rs1val_valid'
+                                                             : ... In instance top.u_cpu
+  698 |   reg dbg_rs1val_valid;
+      |       ^~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/picorv32.v:699:7: Signal is not used: 'dbg_rs2val_valid'
+                                                             : ... In instance top.u_cpu
+  699 |   reg dbg_rs2val_valid;
+      |       ^~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/picorv32.v:769:6: Signal is not used: 'dbg_valid_insn'
+                                                             : ... In instance top.u_cpu
+  769 |  reg dbg_valid_insn;
+      |      ^~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/picorv32.v:1184:15: Signal is not used: 'dbg_ascii_state'
+                                                               : ... In instance top.u_cpu
+ 1184 |   reg [127:0] dbg_ascii_state;
+      |               ^~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/picorv32.v:2204:20: Bits of signal are not used: 'pcpi_insn'[24:15,11:7]
+                                                               : ... In instance top.u_cpu..genblk1.pcpi_mul
+ 2204 |  input      [31:0] pcpi_insn,
+      |                    ^~~~~~~~~
+%Warning-UNUSEDSIGNAL: /work/openlane/../rtl/picorv32.v:2424:20: Bits of signal are not used: 'pcpi_insn'[24:15,11:7]
+                                                               : ... In instance top.u_cpu.genblk2.pcpi_div
+ 2424 |  input      [31:0] pcpi_insn,
+      |                    ^~~~~~~~~
+%Warning-CMPCONST: /work/openlane/../rtl/nfc_mailbox.v:78:62: Comparison is constant due to limited range
+                                                            : ... In instance top.u_nfc
+   78 |     wire       is_mbox   = (word_addr >= 6'd4) && (word_addr <= 6'd63);
+      |                                                              ^~
+%Warning-CASEINCOMPLETE: /work/openlane/../rtl/security_engine.v:83:17: Case values incompletely covered (example pattern 0x1)
+   83 |                 case (paddr[5:2])
+      |                 ^~~~
+%Warning-CASEINCOMPLETE: /work/openlane/../rtl/i2c_master.v:134:21: Case values incompletely covered (example pattern 0x0)
+  134 |                     case (state)
+      |                     ^~~~
+%Warning-CASEINCOMPLETE: /work/openlane/../rtl/mac_unit.v:115:17: Case values incompletely covered (example pattern 0x3)
+  115 |                 case (reg_sel)
+      |                 ^~~~
+%Warning-BLKSEQ: /work/openlane/../rtl/picorv32.v:1406:20: Blocking assignment '=' in sequential logic process
+                                                         : ... Suggest using delayed assignment '<='
+ 1406 |   set_mem_do_rinst = 0;
+      |                    ^
+%Warning-BLKSEQ: /work/openlane/../rtl/picorv32.v:1407:20: Blocking assignment '=' in sequential logic process
+                                                         : ... Suggest using delayed assignment '<='
+ 1407 |   set_mem_do_rdata = 0;
+      |                    ^
+%Warning-BLKSEQ: /work/openlane/../rtl/picorv32.v:1408:20: Blocking assignment '=' in sequential logic process
+                                                         : ... Suggest using delayed assignment '<='
+ 1408 |   set_mem_do_wdata = 0;
+      |                    ^
+%Warning-BLKSEQ: /work/openlane/../rtl/picorv32.v:1440:20: Blocking assignment '=' in sequential logic process
+                                                         : ... Suggest using delayed assignment '<='
+ 1440 |   next_irq_pending = ENABLE_IRQ ? irq_pending & LATCHED_IRQ : 'bx;
+      |                    ^
+%Warning-BLKSEQ: /work/openlane/../rtl/picorv32.v:1495:16: Blocking assignment '=' in sequential logic process
+                                                         : ... Suggest using delayed assignment '<='
+ 1495 |     current_pc = reg_next_pc;
+      |                ^
+%Warning-BLKSEQ: /work/openlane/../rtl/picorv32.v:1500:18: Blocking assignment '=' in sequential logic process
+                                                         : ... Suggest using delayed assignment '<='
+ 1500 |       current_pc = latched_store ? (latched_stalu ? alu_out_q : reg_out) & ~1 : reg_next_pc;
+      |                  ^
+%Warning-BLKSEQ: /work/openlane/../rtl/picorv32.v:1507:18: Blocking assignment '=' in sequential logic process
+                                                         : ... Suggest using delayed assignment '<='
+ 1507 |       current_pc = PROGADDR_IRQ;
+      |                  ^
+%Warning-BLKSEQ: /work/openlane/../rtl/picorv32.v:1513:24: Blocking assignment '=' in sequential logic process
+                                                         : ... Suggest using delayed assignment '<='
+ 1513 |       next_irq_pending = next_irq_pending & irq_mask;
+      |                        ^
+%Warning-BLKSEQ: /work/openlane/../rtl/picorv32.v:1609:40: Blocking assignment '=' in sequential logic process
+                                                         : ... Suggest using delayed assignment '<='
+ 1609 |           next_irq_pending[irq_ebreak] = 1;
+      |                                        ^
+%Warning-BLKSEQ: /work/openlane/../rtl/picorv32.v:1781:38: Blocking assignment '=' in sequential logic process
+                                                         : ... Suggest using delayed assignment '<='
+ 1781 |         next_irq_pending[irq_ebreak] = 1;
+      |                                      ^
+%Warning-BLKSEQ: /work/openlane/../rtl/picorv32.v:1819:24: Blocking assignment '=' in sequential logic process
+                                                         : ... Suggest using delayed assignment '<='
+ 1819 |       set_mem_do_rinst = 1;
+      |                        ^
+%Warning-BLKSEQ: /work/openlane/../rtl/picorv32.v:1870:24: Blocking assignment '=' in sequential logic process
+                                                         : ... Suggest using delayed assignment '<='
+ 1870 |       set_mem_do_wdata = 1;
+      |                        ^
+%Warning-BLKSEQ: /work/openlane/../rtl/picorv32.v:1898:24: Blocking assignment '=' in sequential logic process
+                                                         : ... Suggest using delayed assignment '<='
+ 1898 |       set_mem_do_rdata = 1;
+      |                        ^
+%Warning-BLKSEQ: /work/openlane/../rtl/picorv32.v:1474:21: Blocking assignment '=' in sequential logic process
+                                                         : ... Suggest using delayed assignment '<='
+ 1474 |    next_irq_pending = 0;
+      |                     ^
+%Warning-BLKSEQ: /work/openlane/../rtl/picorv32.v:1919:34: Blocking assignment '=' in sequential logic process
+                                                         : ... Suggest using delayed assignment '<='
+ 1919 |      next_irq_pending[irq_timer] = 1;
+      |                                  ^
+%Warning-BLKSEQ: /work/openlane/../rtl/picorv32.v:1926:37: Blocking assignment '=' in sequential logic process
+                                                         : ... Suggest using delayed assignment '<='
+ 1926 |      next_irq_pending[irq_buserror] = 1;
+      |                                     ^
+%Warning-BLKSEQ: /work/openlane/../rtl/picorv32.v:1933:37: Blocking assignment '=' in sequential logic process
+                                                         : ... Suggest using delayed assignment '<='
+ 1933 |      next_irq_pending[irq_buserror] = 1;
+      |                                     ^
+%Warning-BLKSEQ: /work/openlane/../rtl/picorv32.v:1941:36: Blocking assignment '=' in sequential logic process
+                                                         : ... Suggest using delayed assignment '<='
+ 1941 |     next_irq_pending[irq_buserror] = 1;
+      |                                    ^
+%Warning-BLKSEQ: /work/openlane/../rtl/picorv32.v:1974:14: Blocking assignment '=' in sequential logic process
+                                                         : ... Suggest using delayed assignment '<='
+ 1974 |   current_pc = 'bx;
+      |              ^
+%Warning-SYNCASYNCNET: /work/openlane/../rtl/top.v:28:24: Signal flopped as both synchronous and async: 'resetn'
+                       /work/openlane/../rtl/top.v:208:14: ... Location of async usage
+  208 |         if (!resetn) begin
+      |              ^~~~~~
+                       /work/openlane/../rtl/picorv32.v:391:8: ... Location of sync usage
+  391 |   if (!resetn) begin
+      |        ^~~~~~

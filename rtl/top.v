@@ -35,8 +35,12 @@ module top (
     output wire        afe_cs_n,
 
     // ── External Secure Element I2C ──
-    inout  wire        se_scl,
-    inout  wire        se_sda,
+    output wire        se_scl_o,
+    output wire        se_scl_oe,
+    input  wire        se_scl_i,
+    output wire        se_sda_o,
+    output wire        se_sda_oe,
+    input  wire        se_sda_i,
 
     // ── External NFC Controller ──
     output wire        nfc_tx_req,
@@ -168,29 +172,17 @@ module top (
     //====================================================================
     // SRAM — 64KB (16K x 32-bit words)
     //====================================================================
-    localparam SRAM_WORDS = 16384;  // 64KB / 4 bytes
-
-    reg [31:0] sram [0:SRAM_WORDS-1];
-
-    // Initialize SRAM from hex file (for testbench firmware loading)
-    `ifdef SIMULATION
-    initial begin
-        $readmemh("firmware.hex", sram);
-    end
-    `endif
-
-    // SRAM read/write — single-cycle access
-    always @(posedge clk) begin
-        sram_ready <= 1'b0;
-        if (is_sram_access && !sram_ready) begin
-            sram_ready <= 1'b1;
-            sram_rdata <= sram[mem_addr[15:2]];
-            if (mem_wstrb[0]) sram[mem_addr[15:2]][ 7: 0] <= mem_wdata[ 7: 0];
-            if (mem_wstrb[1]) sram[mem_addr[15:2]][15: 8] <= mem_wdata[15: 8];
-            if (mem_wstrb[2]) sram[mem_addr[15:2]][23:16] <= mem_wdata[23:16];
-            if (mem_wstrb[3]) sram[mem_addr[15:2]][31:24] <= mem_wdata[31:24];
-        end
-    end
+    sram #(
+        .SRAM_WORDS (16384)
+    ) u_sram (
+        .clk            (clk),
+        .is_sram_access (is_sram_access),
+        .mem_addr       (mem_addr),
+        .mem_wdata      (mem_wdata),
+        .mem_wstrb      (mem_wstrb),
+        .sram_ready     (sram_ready),
+        .sram_rdata     (sram_rdata)
+    );
 
     //====================================================================
     // PicoRV32 Native → APB3 Bridge
@@ -359,7 +351,8 @@ module top (
         .cs_n     (afe_cs_n)
     );
 
-    // I2C wires are already inout ports — no local declaration needed
+    // I2C Tri-State signals are now routed directly out of the `top` module
+    // for pad instantiation at the padring level.
 
     security_engine u_security (
         .clk      (clk),
@@ -372,8 +365,12 @@ module top (
         .prdata   (prdata_s[1]),
         .pready   (pready_s[1]),
         .pslverr  (pslverr_s[1]),
-        .scl      (se_scl),
-        .sda      (se_sda)
+        .scl_o    (se_scl_o),
+        .scl_oe   (se_scl_oe),
+        .scl_i    (se_scl_i),
+        .sda_o    (se_sda_o),
+        .sda_oe   (se_sda_oe),
+        .sda_i    (se_sda_i)
     );
 
     // NFC wires are already ports — no local declaration needed

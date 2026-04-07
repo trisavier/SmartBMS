@@ -119,7 +119,7 @@ module mac_unit (
                     end
                     REG_OP_A:  op_a_r <= $signed(pwdata[15:0]);
                     REG_OP_B:  op_b_r <= $signed(pwdata[15:0]);
-                    REG_ACCUM: accum_r <= $signed(pwdata); // Direct preset
+                    // Preset is handled in the FSM block Below
                 endcase
             end
         end
@@ -172,6 +172,8 @@ module mac_unit (
                 result_r   <= 32'sh0;
                 overflow_r <= 1'b0;
                 done_r     <= 1'b0;
+            end else if (psel && penable && pwrite && (reg_sel == REG_ACCUM)) begin
+                accum_r <= $signed(pwdata);
             end
             
             if (start_r) begin

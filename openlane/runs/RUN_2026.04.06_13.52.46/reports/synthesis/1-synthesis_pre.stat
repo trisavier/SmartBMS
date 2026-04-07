@@ -1,0 +1,42 @@
+
+57. Printing statistics.
+
+=== top ===
+
+   Number of wires:              19172
+   Number of wire bits:          24745
+   Number of public wires:         365
+   Number of public wire bits:    5616
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              24259
+     $_ANDNOT_                    4149
+     $_AND_                        902
+     $_DFFE_PN0P_                  562
+     $_DFFE_PN1P_                    5
+     $_DFFE_PP_                   3689
+     $_DFF_PN0_                     51
+     $_DFF_PN1_                      5
+     $_DFF_P_                       96
+     $_MUX_                       7598
+     $_NAND_                       637
+     $_NOR_                        721
+     $_NOT_                        357
+     $_ORNOT_                      450
+     $_OR_                        2951
+     $_SDFFCE_PN0P_                  6
+     $_SDFFCE_PP0P_                180
+     $_SDFFCE_PP1P_                  6
+     $_SDFFE_PN0N_                   1
+     $_SDFFE_PN0P_                 163
+     $_SDFFE_PN1N_                   4
+     $_SDFFE_PN1P_                  34
+     $_SDFFE_PP0P_                   1
+     $_SDFFE_PP1P_                   3
+     $_SDFF_PN0_                    93
+     $_SDFF_PN1_                    15
+     $_SDFF_PP0_                     4
+     $_XNOR_                       392
+     $_XOR_                       1184
+

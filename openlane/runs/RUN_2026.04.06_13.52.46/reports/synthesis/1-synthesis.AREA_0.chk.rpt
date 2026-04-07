@@ -1,0 +1,22 @@
+
+70. Executing CHECK pass (checking for obvious problems).
+Checking module top...
+Warning: Wire top.\trap is used but has no driver.
+Warning: Wire top.\se_sda_oe is used but has no driver.
+Warning: Wire top.\se_sda_o is used but has no driver.
+Warning: Wire top.\se_scl_oe is used but has no driver.
+Warning: Wire top.\se_scl_o is used but has no driver.
+Warning: Wire top.\nfc_tx_valid is used but has no driver.
+Warning: Wire top.\nfc_tx_req is used but has no driver.
+Warning: Wire top.\nfc_tx_data [7] is used but has no driver.
+Warning: Wire top.\nfc_tx_data [6] is used but has no driver.
+Warning: Wire top.\nfc_tx_data [5] is used but has no driver.
+Warning: Wire top.\nfc_tx_data [4] is used but has no driver.
+Warning: Wire top.\nfc_tx_data [3] is used but has no driver.
+Warning: Wire top.\nfc_tx_data [2] is used but has no driver.
+Warning: Wire top.\nfc_tx_data [1] is used but has no driver.
+Warning: Wire top.\nfc_tx_data [0] is used but has no driver.
+Warning: Wire top.\afe_sclk is used but has no driver.
+Warning: Wire top.\afe_mosi is used but has no driver.
+Warning: Wire top.\afe_cs_n is used but has no driver.
+Found and reported 18 problems.

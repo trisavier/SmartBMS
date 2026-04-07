@@ -1,0 +1,29 @@
+# ==============================================================================
+# Yosys Synthesis Script cho Smart BMS IC SoC
+# Chạy GLS: Dùng các cổng cơ sở của Yosys (simlib) thay vì PDK
+# ==============================================================================
+
+# 1. Đọc tất cả các file mã nguồn RTL với cờ SIMULATION
+read_verilog -D SIMULATION -sv rtl/apb_interconnect.v
+read_verilog -D SIMULATION -sv rtl/apb_slave_stub.v
+read_verilog -D SIMULATION -sv rtl/i2c_master.v
+read_verilog -D SIMULATION -sv rtl/mac_unit.v
+read_verilog -D SIMULATION -sv rtl/nfc_mailbox.v
+read_verilog -D SIMULATION -sv rtl/picorv32.v
+read_verilog -D SIMULATION -sv rtl/security_engine.v
+read_verilog -D SIMULATION -sv rtl/spi_master.v
+read_verilog -D SIMULATION -sv rtl/afe_bridge.v
+read_verilog -D SIMULATION -sv rtl/top.v
+
+# 2. Xử lý Memory array 64KB (TRÁNH YOSYS TỔNG HỢP SRAM THÀNH FLIP-FLOPS)
+read_verilog -D SIMULATION -sv rtl/sram.v
+blackbox sram
+
+# 3. Phân cấp cấu trúc cây, chọn module mức cao nhất là 'top'
+hierarchy -top top
+
+# 4. Thực thi quy trình tổng hợp tiêu chuẩn generic
+synth -top top
+
+# 5. Xuất netlist ở dạng cổng logic
+write_verilog -noattr sim/build/top_netlist.v

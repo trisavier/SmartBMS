@@ -37,9 +37,13 @@ module security_engine (
     output wire        pready,
     output wire        pslverr,
 
-    // I2C Interface to Secure Element
-    inout  wire        scl,
-    inout  wire        sda
+    // I2C Interface to Secure Element (Split for Tri-state buffer at top)
+    output wire        scl_o,
+    output wire        scl_oe,
+    input  wire        scl_i,
+    output wire        sda_o,
+    output wire        sda_oe,
+    input  wire        sda_i
 );
 
     assign pready  = 1'b1;
@@ -141,8 +145,12 @@ module security_engine (
     ) u_i2c (
         .clk       (clk),
         .rst_n     (rst_n),
-        .scl       (scl),
-        .sda       (sda),
+        .scl_o     (scl_o),
+        .scl_oe    (scl_oe),
+        .scl_i     (scl_i),
+        .sda_o     (sda_o),
+        .sda_oe    (sda_oe),
+        .sda_i     (sda_i),
         .start_cmd (i2c_start),
         .stop_cmd  (i2c_stop),
         .write_cmd (i2c_write),

@@ -1,0 +1,10 @@
+    46/49: $0\i2c_error_r[0:0]
+    27/30: $0\nfc_error_r[0:0]
+     5/9: $0\spi_error_r[0:0]
+Creating register for signal `\security_engine.\i2c_error_r' using process `\security_engine.$proc$/work/openlane/../rtl/security_engine.v:185$1325'.
+Creating register for signal `\nfc_mailbox.\nfc_error_r' using process `\nfc_mailbox.$proc$/work/openlane/../rtl/nfc_mailbox.v:163$207'.
+Creating register for signal `\afe_bridge.\spi_error_r' using process `\afe_bridge.$proc$/work/openlane/../rtl/afe_bridge.v:165$12'.
+Adding EN signal on $flatten\u_security.$procdff$7953 ($adff) from module top (D = $flatten\u_security.$0\i2c_error_r[0:0], Q = \u_security.i2c_error_r).
+Adding EN signal on $flatten\u_nfc.$procdff$8060 ($adff) from module top (D = $flatten\u_nfc.$0\nfc_error_r[0:0], Q = \u_nfc.nfc_error_r).
+Adding EN signal on $flatten\u_bms.$procdff$8244 ($adff) from module top (D = 1'0, Q = \u_bms.spi_error_r).
+ABC: Error: The network is combinational.
